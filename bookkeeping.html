@@ -338,6 +338,16 @@ gtag('config', 'G-QQ4435VBMK');
       <details>
         <summary>詳細モード（帳簿を直接書きたいとき）</summary>
         <p class="note">複合の支払いなど、上の窓で扱えないものを直接入力できます。減価償却は下の「固定資産の窓」から登録してください。</p>
+        <div class="frow">
+          <div>
+            <label class="flabel" for="importPreset">サービス名（プリセット）</label>
+            <select id="importPreset"></select>
+          </div>
+          <div>
+            <label class="flabel" for="mapFee">手数料の列（あれば）</label>
+            <select id="mapFee"></select>
+          </div>
+        </div>
         <div class="frow3">
           <div>
             <label class="flabel" for="mnDate">日付</label>
@@ -532,7 +542,7 @@ gtag('config', 'G-QQ4435VBMK');
             <input type="text" id="mapIoOut" value="出金">
           </div>
         </div>
-        <p class="note">入出金の列が無い場合は、金額がマイナスの行を支出、プラスの行を収入として扱います。取り込んだ行は「銀行」で払った・受け取ったものとして登録されます。</p>
+        <p class="note">入出金の列が無い場合は、金額がマイナスの行を支出、プラスの行を収入として扱います。取り込んだ行は「銀行」で払った・受け取ったものとして登録されます。サービス名のプリセットを選ぶと、そのサービスのCSVに合わせて列が自動で対応づけられます。手数料の列を指定すると、手数料は「支払手数料」の支出として下書きに分かれます。</p>
         <button class="btn btn-ghost" id="importDraft">下書きを作る</button>
       </div>
       <div id="importPreview" class="hidden">
@@ -652,6 +662,12 @@ var GUESS_RULES = [
   ["保険", "損害保険料"],
   ["振込手数料", "支払手数料"], ["手数料", "支払手数料"],
   ["税金", "租税公課"], ["税務", "租税公課"]
+];
+var IMPORT_PRESETS = [
+  { key: "", label: "（プリセットなし：手動で対応づけ）", date: [], amount: [], memo: [], fee: [] },
+  { key: "square", label: "Square（取引の詳細CSV）", date: ["日付", "決済日時", "Date"], amount: ["総売上高", "Gross Sales"], memo: ["Description", "詳細", "Details"], fee: ["手数料", "決済手数料", "Fees"], feeSign: "neg", refundCol: ["支払/払戻"], refundWord: "払い戻し" },
+  { key: "paypay", label: "PayPay（取引履歴・入金の対象取引CSV）", date: ["取引日時"], amount: ["取引金額"], memo: ["店舗名", "支払い詳細", "サービス"], fee: ["決済システム利用料"] },
+  { key: "merpay", label: "メルペイ（入金詳細CSV）", date: ["決済日時", "completed_at"], amount: ["売上金", "amount"], memo: ["ショップ名", "shop_name", "ブランド名", "brand_name"], fee: ["決済手数料_税抜", "fee"] }
 ];
 
 function freshYear() {
@@ -1165,7 +1181,8 @@ function regenAssets() {
   });
 }
 
-function parseCSV(text) {
+function parseCSV(text, delim) {
+  delim = delim || ",";
   var rows = [], row = [], cur = "", inQ = false, i, c;
   text = text.replace(/^\ufeff/, "");
   for (i = 0; i < text.length; i++) {
@@ -1175,7 +1192,7 @@ function parseCSV(text) {
         if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false;
       } else cur += c;
     } else if (c === '"') inQ = true;
-    else if (c === ",") { row.push(cur); cur = ""; }
+    else if (c === delim) { row.push(cur); cur = ""; }
     else if (c === "\n") { row.push(cur); cur = ""; rows.push(row); row = []; }
     else if (c === "\r") { /* skip */ }
     else cur += c;
@@ -1299,15 +1316,30 @@ function guessAccount(memo, kind) {
 }
 
 var importState = { headers: [], rows: [], drafts: [] };
+// CSVファイルのバイト列を文字列へ。BOMで UTF-16 / UTF-8 を判別する
+// （Square の取引CSVは UTF-16LE＋タブ区切りで出てくる。2026-12-01、実物で確認）
+function decodeCSVBuffer(buf) {
+  var b = new Uint8Array(buf);
+  if (b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder("utf-16le").decode(buf);
+  if (b.length >= 2 && b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder("utf-16be").decode(buf);
+  return new TextDecoder("utf-8").decode(buf);
+}
+// 区切り文字の自動判定：見出し行でタブとカンマの多い方
+function detectDelim(text) {
+  var line = String(text).split(/\r?\n/)[0] || "";
+  var tabs = (line.match(/\t/g) || []).length;
+  var commas = (line.match(/,/g) || []).length;
+  return tabs > commas ? "\t" : ",";
+}
 function setupImport(text) {
-  var rows = parseCSV(text);
+  var rows = parseCSV(text, detectDelim(text));
   if (rows.length < 2) { alert("CSVの行が読み取れませんでした。"); return; }
   importState.headers = rows[0];
   importState.rows = rows.slice(1);
-  ["mapDate", "mapAmount", "mapMemo", "mapIo"].forEach(function (id) {
+  ["mapDate", "mapAmount", "mapMemo", "mapIo", "mapFee"].forEach(function (id) {
     var sel = $(id);
     sel.innerHTML = "";
-    if (id === "mapIo") {
+    if (id === "mapIo" || id === "mapFee") {
       var o0 = document.createElement("option"); o0.value = "-1"; o0.textContent = "（なし）"; sel.appendChild(o0);
     }
     importState.headers.forEach(function (h, i) {
@@ -1320,25 +1352,62 @@ function setupImport(text) {
     if (/摘要|内容|店名|メモ|取引/.test(h)) $("mapMemo").value = String(i);
     if (/入出金|区分|種別/.test(h)) $("mapIo").value = String(i);
   });
+  applyImportPreset();
   $("importMap").classList.remove("hidden");
   $("importPreview").classList.add("hidden");
+}
+function applyImportPreset() {
+  var key = $("importPreset").value;
+  var p = null;
+  IMPORT_PRESETS.forEach(function (x) { if (x.key === key) p = x; });
+  if (!p || !p.key) return;
+  var find = function (names) {
+    for (var n = 0; n < names.length; n++) {
+      for (var i = 0; i < importState.headers.length; i++) {
+        if (String(importState.headers[i]).trim() === names[n]) return i;
+      }
+    }
+    return -1;
+  };
+  var di = find(p.date); if (di >= 0) $("mapDate").value = String(di);
+  var ai = find(p.amount); if (ai >= 0) $("mapAmount").value = String(ai);
+  var mi = find(p.memo); if (mi >= 0) $("mapMemo").value = String(mi);
+  $("mapFee").value = String(find(p.fee));
 }
 function buildDrafts() {
   var di = parseInt($("mapDate").value, 10);
   var ai = parseInt($("mapAmount").value, 10);
   var mi = parseInt($("mapMemo").value, 10);
   var ii = parseInt($("mapIo").value, 10);
+  var fi = parseInt($("mapFee").value, 10);
   var outWord = $("mapIoOut").value || "出金";
   var existing = {};
   Y().entries.forEach(function (e) {
     if (e.kind === "income" || e.kind === "expense") existing[e.date + "|" + e.amount + "|" + (e.memo || "")] = true;
   });
   importState.drafts = [];
+  // 払い戻し行の検出（プリセットに refundCol があれば、その列が refundWord を含む行）
+  var refundIdx = -1, refundWord = "";
+  IMPORT_PRESETS.forEach(function (x) {
+    if (x.key === $("importPreset").value && x.refundCol) {
+      refundWord = x.refundWord || "";
+      x.refundCol.forEach(function (name) {
+        importState.headers.forEach(function (h, i) { if (String(h).trim() === name) refundIdx = i; });
+      });
+    }
+  });
   importState.rows.forEach(function (r) {
     var date = normalizeDate(r[di]);
     var amt = parseAmount(r[ai]);
     var memo = (r[mi] || "").trim();
     if (!date || isNaN(amt) || amt === 0) return;
+    // 払い戻し行は「マイナスの収入」として仕訳で登録する（借方 売上高／貸方 普通預金）。
+    // 支出として登録すると最終出力でも経費になってしまうため、ここで分ける
+    if (refundIdx >= 0 && refundWord && String(r[refundIdx] || "").indexOf(refundWord) >= 0 && amt < 0) {
+      var rAmt = Math.abs(amt);
+      var rDup = !!existing[date + "|" + rAmt + "|" + memo];
+      importState.drafts.push({ date: date, kind: "journal", label: "返金", debit: "売上高", credit: "普通預金", amount: rAmt, memo: memo, dup: rDup, checked: !rDup });
+    } else {
     var kind;
     if (ii >= 0 && r[ii] != null && String(r[ii]).trim() !== "") {
       kind = String(r[ii]).indexOf(outWord) >= 0 ? "expense" : "income";
@@ -1348,17 +1417,39 @@ function buildDrafts() {
     var amount = Math.abs(amt);
     var dup = !!existing[date + "|" + amount + "|" + memo];
     importState.drafts.push({ date: date, kind: kind, amount: amount, memo: memo, account: guessAccount(memo, kind), dup: dup, checked: !dup });
+    }
+    if (fi >= 0) {
+      var fee = parseAmount(r[fi]);
+      if (!isNaN(fee) && fee !== 0) {
+        // 手数料の符号の流儀はサービスで違う：Square は手数料がマイナスで出る（feeSign: "neg"）。
+        // その場合、払い戻し行では手数料がプラス（返金）になる
+        var negStyle = false;
+        IMPORT_PRESETS.forEach(function (x) { if (x.key === $("importPreset").value && x.feeSign === "neg") negStyle = true; });
+        if (negStyle && fee > 0) {
+          // 手数料の返金は「支払手数料のマイナス」として仕訳で登録する（借方 普通預金／貸方 支払手数料）
+          var backMemo = (memo ? memo + " " : "") + "決済手数料（返金）";
+          var backDup = !!existing[date + "|" + fee + "|" + backMemo];
+          importState.drafts.push({ date: date, kind: "journal", label: "手数料返金", debit: "普通預金", credit: "支払手数料", amount: fee, memo: backMemo, dup: backDup, checked: !backDup });
+        } else if (negStyle || fee > 0) {
+          var feeAmt = Math.abs(fee);
+          var feeMemo = (memo ? memo + " " : "") + "決済手数料";
+          var feeDup = !!existing[date + "|" + feeAmt + "|" + feeMemo];
+          importState.drafts.push({ date: date, kind: "expense", amount: feeAmt, memo: feeMemo, account: "支払手数料", dup: feeDup, checked: !feeDup });
+        }
+      }
+    }
   });
   renderDrafts();
 }
 function renderDrafts() {
   var html = "";
   importState.drafts.forEach(function (d, i) {
+    var isJ = d.kind === "journal";
     var opts = (d.kind === "income" ? INCOME_ACCOUNTS : EXPENSE_ACCOUNTS.map(function (a) { return a.name; }))
       .map(function (n) { return '<option value="' + esc(n) + '"' + (n === d.account ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
     html += "<tr><td><input type='checkbox' data-draft-check='" + i + "'" + (d.checked ? " checked" : "") + "></td>" +
-      "<td>" + esc(d.date) + "</td><td>" + (d.kind === "income" ? "収入" : "支出") + "</td>" +
-      "<td><select data-draft-account='" + i + "'>" + opts + "</select></td>" +
+      "<td>" + esc(d.date) + "</td><td>" + (isJ ? esc(d.label) : (d.kind === "income" ? "収入" : "支出")) + "</td>" +
+      "<td>" + (isJ ? esc(d.debit) + "／" + esc(d.credit) : "<select data-draft-account='" + i + "'>" + opts + "</select>") + "</td>" +
       '<td class="num">' + fmt(d.amount) + "</td><td>" + esc(d.memo) + "</td>" +
       "<td>" + (d.dup ? '<span class="ng">二重取り込みの可能性（同じ日付・金額・摘要が登録済み）</span>' : "") + "</td></tr>";
   });
@@ -1377,7 +1468,11 @@ function execImport() {
   var n = 0;
   importState.drafts.forEach(function (d) {
     if (!d.checked) return;
-    yd.entries.push({ id: uid(), seq: yd.seq++, date: d.date, kind: d.kind, account: d.account, amount: d.amount, method: "bank", memo: d.memo, source: "import" });
+    if (d.kind === "journal") {
+      yd.entries.push({ id: uid(), seq: yd.seq++, date: d.date, kind: "manual", debit: d.debit, credit: d.credit, amount: d.amount, memo: d.memo, source: "import" });
+    } else {
+      yd.entries.push({ id: uid(), seq: yd.seq++, date: d.date, kind: d.kind, account: d.account, amount: d.amount, method: "bank", memo: d.memo, source: "import" });
+    }
     n++;
   });
   if (n > 0) { touch(); renderAll(); }
@@ -1572,9 +1667,17 @@ function init() {
     var f = $("importFile").files[0];
     if (!f) return;
     var reader = new FileReader();
-    reader.onload = function () { setupImport(String(reader.result)); };
-    reader.readAsText(f, "UTF-8");
+    reader.onload = function () { setupImport(decodeCSVBuffer(reader.result)); };
+    reader.readAsArrayBuffer(f);
   });
+  var presetSel = $("importPreset");
+  presetSel.innerHTML = "";
+  IMPORT_PRESETS.forEach(function (p) {
+    var o = document.createElement("option");
+    o.value = p.key; o.textContent = p.label;
+    presetSel.appendChild(o);
+  });
+  presetSel.addEventListener("change", applyImportPreset);
   $("importDraft").addEventListener("click", buildDrafts);
   $("importExec").addEventListener("click", execImport);
   regenAssets();
