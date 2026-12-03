@@ -1447,7 +1447,7 @@ function renderAssets() {
       var fyRowsA = depFyRows_(a);
       if (fyRowsA.length) {
         html += '<tr><td colspan="9" class="note">事業年度別の償却費（按分前）：' + fyRowsA.map(function (s) {
-          return "FY" + s.year + " " + fmt(s.dep) + (a.ratio < 100 ? "（経費 " + fmt(s.biz) + "）" : "") + "（残 " + fmt(s.balance) + "）";
+          return "FY" + s.year + " " + fmt(s.dep) + "（" + fyPeriodStr_(s.year) + "）" + (a.ratio < 100 ? "（経費 " + fmt(s.biz) + "）" : "") + "（残 " + fmt(s.balance) + "）";
         }).join("／") + "</td></tr>";
       }
     }
@@ -1972,9 +1972,9 @@ function taxAgg_() {
     payLocal = Math.floor(payNational * 22 / 78 / 100) * 100;
     payTotal = payNational + payLocal;
   } else {
-    // 還付の場合も地方消費税（譲渡割額）の還付が付く：国税の還付額×22/78 を100円未満切捨てにする
+    // 還付の場合も地方消費税（譲渡割額）の還付が付く：国税の還付額×22/78 を1円未満切捨てにする（100円未満切捨ては納付のときだけ）
     payNational = payRaw;
-    payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78 / 100) * 100;
+    payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78);
     payTotal = payNational + payLocal;
   }
   return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd, saleSales: saleSales, sTaxSale: sTaxSale, creditSale: creditSale };
@@ -2288,6 +2288,13 @@ function assetJudge(price, dateStr) {
 }
 // 決算月から事業年度のキーを求める。返り値は「その事業年度が始まった年」。
 // 例：3月決算なら、2026年4月〜2027年3月に取得した資産はどちらも 2026 が返る。12月決算は暦年と同じになる
+// 事業年度キー（期首年）から、その事業年度の期間を「2026年4月〜2027年3月」の形で返す。FY表記が期首年であることを利用者に伝えるために使う
+function fyPeriodStr_(fy) {
+  var fm = parseInt(store.fiscalMonth || 12, 10);
+  var sm = (fm % 12) + 1; // 期首の月
+  var ey = fm === 12 ? fy : fy + 1; // 期末（決算月）の年
+  return fy + "年" + sm + "月〜" + ey + "年" + fm + "月";
+}
 function fiscalYearKey_(dateStr) {
   var y = parseInt(dateStr.slice(0, 4), 10), m = parseInt(dateStr.slice(5, 7), 10);
   var start = (parseInt(store.fiscalMonth || 12, 10) % 12) + 1; // 期首の月（決算月の翌月）
@@ -2671,7 +2678,7 @@ function guideRows() {
       rows.push(["地方消費税の譲渡割額", ta.payLocal, "消費税申告書 第一表『地方消費税の譲渡割額』欄へ"]);
     } else {
       rows.push(["還付を受ける税額（消費税・国税）", -ta.payNational, "消費税申告書 第一表『還付を受ける税額』欄へ"]);
-      rows.push(["地方消費税の還付額（譲渡割額）", -ta.payLocal, "地方消費税も合わせて還付されます（国税の還付額×22/78・100円未満切捨て）"]);
+      rows.push(["地方消費税の還付額（譲渡割額）", -ta.payLocal, "地方消費税も合わせて還付されます（国税の還付額×22/78・1円未満切捨て）"]);
     }
   }
   var gst = slipTotals_();
@@ -2703,7 +2710,7 @@ function guideRows() {
       var fyRowG = null;
       depFyRows_(a).forEach(function (s) { if (s.year === cyGuide) fyRowG = s; });
       if (fyRowG) {
-        var destFy = (isDouble() ? "決算書3ページ目" : "収支内訳書2ページ目") + "『減価償却費の計算』欄へ（事業年度FY" + cyGuide + "分）：取得年月 " + a.acqDate.slice(0, 4) + "年" + parseInt(a.acqDate.slice(5, 7), 10) + "月／取得価額 " + a.price.toLocaleString("ja-JP") + "円／" +
+        var destFy = (isDouble() ? "決算書3ページ目" : "収支内訳書2ページ目") + "『減価償却費の計算』欄へ（事業年度FY" + cyGuide + "分：" + fyPeriodStr_(cyGuide) + "）：取得年月 " + a.acqDate.slice(0, 4) + "年" + parseInt(a.acqDate.slice(5, 7), 10) + "月／取得価額 " + a.price.toLocaleString("ja-JP") + "円／" +
           (etG === "lump" ? "一括償却（3年均等）" : etG === "small" ? "少額減価償却資産の特例（即時償却）" : "耐用年数 " + a.years + "年・" + (a.method === "teiritsu" ? "定率法" : "定額法") + "・" + (fyRowG.revised ? "改定償却率 " : "償却率 ") + (fyRowG.rate != null ? fyRowG.rate : depRate(a.years)).toFixed(3)) +
           "／本年分の償却費 " + fyRowG.dep.toLocaleString("ja-JP") + "円／必要経費算入額 " + fyRowG.biz.toLocaleString("ja-JP") + "円／未償却残高 " + fyRowG.balance.toLocaleString("ja-JP") + "円 ※この行は事業年度ベースの金額です。暦年の帳簿の仕訳額とは年ごとの配分が異なります（資産ごとの償却総額は一致します）";
         rows.push([a.name + "（減価償却費の計算・事業年度FY" + cyGuide + "分）", fyRowG.biz, destFy]);
@@ -2766,7 +2773,7 @@ function exportFinancialCSV() {
     if (fyLinesF.length) {
       lines.push([]);
       lines.push(["【参考：事業年度ベースの減価償却費】"].map(csvCell).join(","));
-      lines.push(["※事業年度ベースの金額です。上の損益計算書の減価償却費（暦年の帳簿の仕訳額）とは年ごとの配分が異なります（資産ごとの償却総額は一致します）"].map(csvCell).join(","));
+      lines.push(["※事業年度ベースの金額です。事業年度FY" + fyKeyF + "は" + fyPeriodStr_(fyKeyF) + "の期間です。上の損益計算書の減価償却費（暦年の帳簿の仕訳額）とは年ごとの配分が異なります（資産ごとの償却総額は一致します）"].map(csvCell).join(","));
       lines.push(["項目", "金額"].map(csvCell).join(","));
       fyLinesF.forEach(function (r) { row(r[0], r[1]); });
       row("減価償却費（事業年度FY" + fyKeyF + "分）合計", fyTotalF);
