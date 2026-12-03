@@ -81,7 +81,7 @@ ul.tight li{margin:3px 0;font-size:13.5px}
 
   <div class="card">
     <h2>インボイス登録のタイミング（損益分岐点）</h2>
-    <p class="note">適格請求書発行事業者の登録は任意です。登録すると、免税事業者でも消費税の申告と納付が必要になります。数字を入れると、計算方式ごとの納付額と、得になる分かれ目が見えます（全部10％の取引として計算する概算です）。</p>
+    <p class="note">適格請求書発行事業者の登録は任意です。登録すると、免税事業者でも消費税の申告と納付が必要になります。数字を入れると、計算方式ごとに「最終的に手元に残る金額」と、得になる分かれ目が見えます（全部10％の取引として計算する概算です）。</p>
     <div class="frow3">
       <div><label class="flabel" for="ivSales">年間の売上（税込・円）</label><input type="number" id="ivSales" value="8000000" min="0" step="10000"></div>
       <div><label class="flabel" for="ivExp">年間の課税経費（税込・円）</label><input type="number" id="ivExp" value="2400000" min="0" step="10000"></div>
@@ -96,7 +96,7 @@ ul.tight li{margin:3px 0;font-size:13.5px}
         </select></div>
     </div>
     <canvas class="chart" id="ivChart" width="920" height="420"></canvas>
-    <p class="legend"><span class="sw" style="background:#b03a2e"></span>本則課税<span class="sw" style="background:#12283f"></span>簡易課税<span class="sw" style="background:#1e7d46"></span>2割特例<span class="sw" style="background:#999"></span>免税事業者のまま（納付なし）</p>
+    <p class="legend"><span class="sw" style="background:#b03a2e"></span>本則課税<span class="sw" style="background:#12283f"></span>簡易課税<span class="sw" style="background:#1e7d46"></span>2割特例<span class="sw" style="background:#999"></span>免税事業者のまま（売上がそのまま手元に残る）<span class="sw" style="background:#e67e22"></span>未登録＋値引きを被る場合の実質負担</p>
     <div class="verdict" id="ivVerdict"></div>
     <div class="frow">
       <div><label class="flabel" for="ivKeika">取引先が仕入税額控除できる割合（経過措置）</label>
@@ -108,6 +108,16 @@ ul.tight li{margin:3px 0;font-size:13.5px}
         </select></div>
       <div><label class="flabel">登録しない場合に取引先が被る負担（年間の目安）</label>
         <p id="ivAite" style="margin:6px 0;font-size:15px"></p></div>
+    </div>
+    <div class="frow">
+      <div><label class="flabel" for="ivShare">取引先の負担を、値引きで自分が被る割合</label>
+        <select id="ivShare">
+          <option value="0">被らない（0%）</option>
+          <option value="0.5" selected>半分被る（50%）</option>
+          <option value="1">全額被る（100%）</option>
+        </select></div>
+      <div><label class="flabel">未登録のまま値引きに応じる場合の実質負担</label>
+        <p id="ivJisshitsu" style="margin:6px 0;font-size:15px"></p></div>
     </div>
     <div class="warn"><b>登録の弱点・注意点</b>
       <ul class="tight">
@@ -123,7 +133,7 @@ ul.tight li{margin:3px 0;font-size:13.5px}
 
   <div class="card">
     <h2>法人化のタイミング（損益分岐点）</h2>
-    <p class="note">利益（所得）が小さいうちは、個人事業の方が負担が軽いことが多いです。利益の数字を動かすと、個人と法人（役員報酬の額を一番得になるように設定した場合）の「税金＋社会保険料」の合計が交わる点が見えます。単身・扶養なし、社会保険は協会けんぽ（東京都）の料率、法人税等は中小法人の実効税率での概算です。</p>
+    <p class="note">利益（所得）が小さいうちは、個人事業の方が負担が軽いことが多いです。利益の数字を動かすと、個人と法人（役員報酬の額を一番得になるように設定した場合）で「最終的に手元に残る金額」が交わる点が見えます。単身・扶養なし、社会保険は協会けんぽ（東京都）の料率、法人税等は中小法人の実効税率での概算です。個人側は青色申告特別控除65万円を差し引いて計算しています。iDeCoは限度額まで拠出する想定で、個人事業主（年816,000円）と法人の役員（年276,000円）の控除枠の差も含めています。法人の役員報酬は、生活費として年300万円以上は出す前提で、一番得になる額を自動で選んでいます。どちらも「収入が同じなら」という比較です。</p>
     <div class="frow">
       <div><label class="flabel" for="cpProfit">事業の年間の利益（円）</label><input type="number" id="cpProfit" value="8000000" min="0" step="100000"></div>
       <div><label class="flabel">判定</label><p id="cpVerdict" style="margin:6px 0;font-size:15px"></p></div>
@@ -138,7 +148,8 @@ ul.tight li{margin:3px 0;font-size:13.5px}
         <li>社会保険への加入が必須で、保険料は会社と本人で折半します。利益が小さい時期ほど、この負担が重くのしかかります。</li>
         <li>役員報酬は定期同額給与といって、期の途中で金額を変えられません（変えると経費にできない部分が出ます）。</li>
         <li>決算と申告の手間が増え、税理士への依頼費用も見込んでおく必要があります。</li>
-        <li>個人の青色申告特別控除（最大65万円・令和9年分からは最大75万円の予定）や、事業主の退職金代わりの制度（小規模企業共済等）は、法人では形が変わります。</li>
+        <li>個人の青色申告特別控除（最大65万円・令和9年分からは最大75万円の予定）は、法人では使えなくなります（代わりに、赤字の繰越期間は個人の3年から法人の10年に延びます）。</li>
+        <li>iDeCoの拠出限度額は、個人事業主の月68,000円から、法人の役員は月23,000円に下がります（年540,000円分の所得控除の枠が小さくなります）。</li>
       </ul>
     </div>
     <p class="note">会社を作る手続き自体は、下の「会社を作る時」の一覧を見てください。</p>
@@ -269,48 +280,49 @@ function $(id){return document.getElementById(id);}
 function yen(n){return Math.round(n).toLocaleString("ja-JP")+"円";}
 function man(n){return (Math.round(n/1000)/10).toLocaleString("ja-JP")+"万円";}
 
-/* ---------- インボイス ---------- */
+/* ---------- インボイス（手元に残る金額で比較） ---------- */
 function drawInvoice(){
   var S=Math.max(0,+$("ivSales").value||0), E=Math.max(0,+$("ivExp").value||0);
-  var r=+$("ivBiz").value, keika=+$("ivKeika").value;
+  var r=+$("ivBiz").value, keika=+$("ivKeika").value, share=+$("ivShare").value;
   var tax=function(x){return x*10/110;};
   var hon=Math.max(0,tax(S)-tax(E)), kan=tax(S)*(1-r), niw=tax(S)*0.2;
+  var aite=tax(S)*(1-keika), jitsu=aite*share;
   var cv=$("ivChart"), ctx=cv.getContext("2d");
   var W=cv.width,H=cv.height,pl=86,pr=16,pt=18,pb=42,pw=W-pl-pr,ph=H-pt-pb;
   ctx.clearRect(0,0,W,H);
-  var ymax=Math.max(tax(S),1)*1.08;
+  var ymin=Math.min(S-hon,S-kan,S-niw,S-jitsu,S)*0.94, ymax=S*1.02;
+  if(ymax-ymin<1){ymax=1;ymin=0;}
   function X(ratio){return pl+pw*ratio/0.9;}
-  function Y(v){return pt+ph-(v/ymax)*ph;}
+  function Y(v){return pt+ph-((v-ymin)/(ymax-ymin))*ph;}
   ctx.strokeStyle="#ddd6c8";ctx.fillStyle="#68707c";ctx.font="12px sans-serif";ctx.lineWidth=1;
-  for(var g=0;g<=4;g++){var v=ymax*g/4,y=Y(v);ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+pw,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(man(v),pl-6,y+4);}
+  for(var g=0;g<=4;g++){var v=ymin+(ymax-ymin)*g/4,y=Y(v);ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+pw,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(man(v),pl-6,y+4);}
   ctx.textAlign="center";
   for(var gx=0;gx<=0.9;gx+=0.15){ctx.fillText(Math.round(gx*100)+"%",X(gx),H-22);}
   ctx.fillText("課税経費の割合（売上に対して）",pl+pw/2,H-4);
   function line(fn,color,dash){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.setLineDash(dash||[]);ctx.beginPath();
     for(var i=0;i<=60;i++){var rt=0.9*i/60,v=fn(rt);var x=X(rt),y=Y(v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);}
-  line(function(rt){return Math.max(0,tax(S)*(1-rt));},"#b03a2e");
-  line(function(){return kan;},"#12283f");
-  line(function(){return niw;},"#1e7d46");
-  line(function(){return 0;},"#999999",[5,4]);
-  // 分岐点マーカー
+  line(function(rt){return S-Math.max(0,tax(S)*(1-rt));},"#b03a2e");
+  line(function(){return S-kan;},"#12283f");
+  line(function(){return S-niw;},"#1e7d46");
+  line(function(){return S;},"#999999",[5,4]);
+  line(function(){return S-jitsu;},"#e67e22");
   function dot(rt,v,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(X(rt),Y(v),5,0,7);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.stroke();}
-  dot(r,kan,"#12283f"); dot(0.8,niw,"#1e7d46");
+  dot(r,S-kan,"#12283f"); dot(0.8,S-niw,"#1e7d46");
   ctx.fillStyle="#1d2733";ctx.font="12.5px sans-serif";ctx.textAlign="left";
-  ctx.fillText("経費率 "+Math.round(r*100)+"% で本則＝簡易",Math.min(X(r)+8,W-250),Y(kan)-8);
-  ctx.fillText("経費率 80% で本則＝2割特例",Math.min(X(0.8)+8,W-250),Y(niw)-8);
-  // 現在地
+  ctx.fillText("経費率 "+Math.round(r*100)+"% で本則＝簡易",Math.min(X(r)+8,W-250),Y(S-kan)-8);
+  ctx.fillText("経費率 80% で本則＝2割特例",Math.min(X(0.8)+8,W-250),Y(S-niw)-8);
   if(S>0){var crt=Math.min(0.9,E/S);ctx.strokeStyle="#f2a007";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(crt),pt);ctx.lineTo(X(crt),pt+ph);ctx.stroke();
     ctx.fillStyle="#7a5b00";ctx.textAlign="center";ctx.fillText("今の経費率 "+Math.round(E/S*100)+"%",X(crt),pt+12);}
-  var best=Math.min(hon,kan,niw), names=[];
-  if(hon===best)names.push("本則課税"); if(kan===best)names.push("簡易課税"); if(niw===best)names.push("2割特例");
-  $("ivVerdict").innerHTML="今の数字だと、本則課税 <b>"+yen(hon)+"</b>／簡易課税 <b>"+yen(kan)+"</b>／2割特例 <b>"+yen(niw)+"</b>／免税事業者のままなら納付なし。登録するなら、一番小さいのは <b>"+names.join("・")+"</b> です。";
-  var aite=tax(S)*(1-keika);
+  var rows=[["本則課税",S-hon],["簡易課税",S-kan],["2割特例",S-niw],["未登録のまま",S],["未登録＋値引きを被る",S-jitsu]];
+  var best=rows.slice().sort(function(a,b){return b[1]-a[1];})[0];
+  $("ivVerdict").innerHTML="手元に残る金額は、本則課税 <b>"+yen(S-hon)+"</b>／簡易課税 <b>"+yen(S-kan)+"</b>／2割特例 <b>"+yen(S-niw)+"</b>／未登録のまま <b>"+yen(S)+"</b>（値引きを被る場合は <b>"+yen(S-jitsu)+"</b>）。今の条件で一番多く残るのは <b>"+best[0]+"</b> です。";
   $("ivAite").innerHTML="<b>"+yen(aite)+"</b>（あなたの売上に含まれる消費税のうち、取引先が控除できない分）";
+  $("ivJisshitsu").innerHTML="<b>"+yen(jitsu)+"</b>（納付額は0でも、値引きでこれだけ手取りが減る想定）";
 }
-["ivSales","ivExp","ivBiz","ivKeika"].forEach(function(id){$(id).addEventListener("input",drawInvoice);});
+["ivSales","ivExp","ivBiz","ivKeika","ivShare"].forEach(function(id){$(id).addEventListener("input",drawInvoice);});
 drawInvoice();
 
-/* ---------- 法人化 ---------- */
+/* ---------- 法人化（手元に残る金額で比較） ---------- */
 function incomeTax(t){
   var b=[[1950000,0.05,0],[3300000,0.10,97500],[6950000,0.20,427500],[9000000,0.23,636000],[18000000,0.33,1536000],[40000000,0.40,2796000],[Infinity,0.45,4796000]];
   for(var i=0;i<b.length;i++){if(t<=b[i][0])return Math.floor((t*b[i][1]-b[i][2])*1.021/100)*100;}
@@ -325,13 +337,14 @@ function salaryAfter(B){
   if(B<=8500000)return Math.floor(B*0.9-1100000);
   return B-1950000;
 }
-function shahoTotal(R){ // 社会保険料（労使合計）の概算：厚生年金18.3%（標準報酬の上限あり）＋健康保険9.91%（上限あり）
+function shahoTotal(R){
   return Math.min(R,7800000)*0.183 + Math.min(R,16680000)*0.0991;
 }
 function kojinBurden(P){
   var kokuho=Math.min(P*0.10+50000,1090000), nenkin=203760, shaho=kokuho+nenkin;
-  var shotoku=incomeTax(Math.max(0,P-650000-480000-shaho));
-  var jumin=Math.max(0,P-650000-430000-shaho)*0.10+5000;
+  var ideco=816000;
+  var shotoku=incomeTax(Math.max(0,P-650000-480000-shaho-ideco));
+  var jumin=Math.max(0,P-650000-430000-shaho-ideco)*0.10+5000;
   var jigyo=Math.max(0,P-2900000)*0.05;
   return shotoku+jumin+jigyo+shaho;
 }
@@ -342,12 +355,14 @@ function corpTaxCalc(x){
 }
 function corpBurden(P){
   var best=Infinity,bestR=0;
-  for(var R=0;R<=P;R+=100000){
+  var rStart=Math.min(P,3000000); // 役員報酬は生活費として年300万円以上は出す前提
+  for(var R=rStart;R<=P;R+=100000){
     var sh=shahoTotal(R), emp=sh/2;
     var ci=P-R-emp;
     var total=corpTaxCalc(ci)+70000+sh;
     var sal=salaryAfter(R);
-    var hon=Math.max(0,sal-480000-sh/2), honJ=Math.max(0,sal-430000-sh/2);
+    var idecoC=276000;
+    var hon=Math.max(0,sal-480000-sh/2-idecoC), honJ=Math.max(0,sal-430000-sh/2-idecoC);
     total+=incomeTax(hon)+honJ*0.10+5000;
     if(total<best){best=total;bestR=R;}
   }
@@ -355,34 +370,34 @@ function corpBurden(P){
 }
 function drawCorp(){
   var P=Math.max(0,+$("cpProfit").value||0);
-  var kj=kojinBurden(P), cp=corpBurden(P);
+  var kj=P-kojinBurden(P), cp=corpBurden(P), ct=P-cp.total;
   var cv=$("cpChart"), ctx=cv.getContext("2d");
   var W=cv.width,H=cv.height,pl=86,pr=16,pt=18,pb=42,pw=W-pl-pr,ph=H-pt-pb;
   ctx.clearRect(0,0,W,H);
   var XMAX=30000000, pts=[],ptsC=[];
-  for(var x=0;x<=XMAX;x+=500000){pts.push(kojinBurden(x));ptsC.push(corpBurden(x).total);}
-  var ymax=Math.max.apply(null,pts.concat(ptsC))*1.06;
+  for(var x=0;x<=XMAX;x+=500000){pts.push(x-kojinBurden(x));ptsC.push(x-corpBurden(x).total);}
+  var ymax=Math.max.apply(null,pts.concat(ptsC))*1.04;
+  var ymin=Math.min(0,Math.min.apply(null,pts.concat(ptsC)))*1.04;
   function X(v){return pl+pw*v/XMAX;}
-  function Y(v){return pt+ph-(v/ymax)*ph;}
+  function Y(v){return pt+ph-((v-ymin)/(ymax-ymin))*ph;}
   ctx.strokeStyle="#ddd6c8";ctx.fillStyle="#68707c";ctx.font="12px sans-serif";ctx.lineWidth=1;
-  for(var g=0;g<=4;g++){var v=ymax*g/4,y=Y(v);ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+pw,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(man(v),pl-6,y+4);}
+  for(var g=0;g<=4;g++){var v=ymin+(ymax-ymin)*g/4,y=Y(v);ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+pw,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(man(v),pl-6,y+4);}
   ctx.textAlign="center";
   for(var gx=0;gx<=XMAX;gx+=5000000){ctx.fillText(man(gx),X(gx),H-22);}
-  ctx.fillText("事業の年間の利益",pl+pw/2,H-4);
+  ctx.fillText("事業の年間の利益（縦軸は手元に残る金額）",pl+pw/2,H-4);
   function line(arr,color){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();
     arr.forEach(function(v,i){var x=X(i*500000),y=Y(v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}
   line(pts,"#b03a2e"); line(ptsC,"#12283f");
-  // 分岐点
   var cross=-1;
   for(var i=1;i<pts.length;i++){if((pts[i-1]-ptsC[i-1])*(pts[i]-ptsC[i])<=0 && pts[i]!==ptsC[i]){cross=i*500000;break;}}
-  if(cross>0){ctx.fillStyle="#1e7d46";ctx.beginPath();ctx.arc(X(cross),Y(kojinBurden(cross)),5.5,0,7);ctx.fill();ctx.strokeStyle="#fff";ctx.stroke();
+  if(cross>0){ctx.fillStyle="#1e7d46";ctx.beginPath();ctx.arc(X(cross),Y(cross-kojinBurden(cross)),5.5,0,7);ctx.fill();ctx.strokeStyle="#fff";ctx.stroke();
     ctx.fillStyle="#1d2733";ctx.font="12.5px sans-serif";ctx.textAlign="left";
-    ctx.fillText("分岐点：利益 約"+man(cross),Math.min(X(cross)+8,W-190),Y(kojinBurden(cross))-10);}
+    ctx.fillText("分岐点：利益 約"+man(cross),Math.min(X(cross)+8,W-190),Y(cross-kojinBurden(cross))-10);}
   if(P>0&&P<=XMAX){ctx.strokeStyle="#f2a007";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(P),pt);ctx.lineTo(X(P),pt+ph);ctx.stroke();
     ctx.fillStyle="#7a5b00";ctx.font="12.5px sans-serif";ctx.textAlign="center";ctx.fillText("今の利益",X(P),pt+12);}
-  var diff=kj-cp.total;
-  $("cpVerdict").innerHTML= diff>0 ? "利益 <b>"+man(P)+"</b> では、<b>法人</b>の方が <b>"+man(diff)+"</b> 小さい計算です。" : "利益 <b>"+man(P)+"</b> では、<b>個人事業</b>の方が <b>"+man(-diff)+"</b> 小さい計算です。";
-  $("cpDetail").innerHTML="今の利益での内訳（概算）：個人事業 <b>"+yen(kj)+"</b>／法人 <b>"+yen(cp.total)+"</b>（役員報酬を約"+man(cp.reward)+"に設定した場合）。"+(cross>0?("グラフの分岐点は、利益が約 <b>"+man(cross)+"</b> のところです。"):"表示範囲（利益3,000万円まで）では分岐点が現れませんでした。");
+  var diff=ct-kj;
+  $("cpVerdict").innerHTML= diff>0 ? "利益 <b>"+man(P)+"</b> では、<b>法人</b>の方が手元に <b>"+man(diff)+"</b> 多く残る計算です。" : "利益 <b>"+man(P)+"</b> では、<b>個人事業</b>の方が手元に <b>"+man(-diff)+"</b> 多く残る計算です。";
+  $("cpDetail").innerHTML="今の利益で手元に残る金額（概算）：個人事業 <b>"+yen(kj)+"</b>／法人 <b>"+yen(ct)+"</b>（役員報酬を約"+man(cp.reward)+"に設定した場合）。"+(cross>0?("グラフの分岐点は、利益が約 <b>"+man(cross)+"</b> のところです。"):"表示範囲（利益3,000万円まで）では分岐点が現れませんでした。");
 }
 $("cpProfit").addEventListener("input",drawCorp);
 drawCorp();
