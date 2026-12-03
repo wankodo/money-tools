@@ -915,10 +915,12 @@ function renderPL() {
   $("dedBody").innerHTML = dh;
   var st = slipTotals_();
   if (st.count > 0) {
-    var whHtml = "<tr><td>所得税の源泉徴収税額（源泉徴収票・支払調書の合計）</td><td class=\"num\">" + fmt(st.allTax) + "</td></tr>";
-    whHtml += "<tr><td>うち報酬分（帳簿の源泉徴収額と照合）</td><td class=\"num\">" + fmt(st.feeTax) + "</td></tr>";
-    if (st.salTax > 0) whHtml += "<tr><td>うち給与分</td><td class=\"num\">" + fmt(st.salTax) + "</td></tr>";
-    if (st.feeTax !== ag.whTotal && ag.whTotal > 0) whHtml += '<tr><td colspan="2" class="note">報酬分が帳簿の源泉徴収額（' + fmt(ag.whTotal) + '）と一致していません。票が正です。入力タブの「源泉徴収票・支払調書の窓」で照合結果を確認してください。</td></tr>';
+    var guideWh = st.salTax + Math.max(st.feeTax, ag.whTotal);
+    var whHtml = "<tr><td>所得税の源泉徴収税額（転記ガイドの金額）</td><td class=\"num\">" + fmt(guideWh) + "</td></tr>";
+    whHtml += "<tr><td>うち報酬分（票の合計）</td><td class=\"num\">" + fmt(st.feeTax) + "</td></tr>";
+    if (st.feeTax !== ag.whTotal) whHtml += "<tr><td>うち報酬分（帳簿の源泉徴収額）</td><td class=\"num\">" + fmt(ag.whTotal) + "</td></tr>";
+    if (st.salTax > 0) whHtml += "<tr><td>うち給与分（票の合計）</td><td class=\"num\">" + fmt(st.salTax) + "</td></tr>";
+    if (st.feeTax !== ag.whTotal && ag.whTotal > 0) whHtml += '<tr><td colspan="2" class="note">報酬分は票と帳簿に差額があるため、転記ガイドには大きい方の金額を使っています。支払調書と入金明細で最終確認してください。</td></tr>';
     if (st.feeTax !== ag.whTotal && ag.whTotal === 0) whHtml += '<tr><td colspan="2" class="note">帳簿側に源泉徴収の記録が無いため、票の金額をそのまま転記ガイドに使っています。</td></tr>';
     $("whBody").innerHTML = whHtml;
   } else if (ag.whTotal > 0) {
@@ -1105,7 +1107,7 @@ function renderSlips() {
       msg += "帳簿側に源泉徴収の記録が無いので、照合はしません。票の源泉徴収税額（報酬分 " + fmt(t.feeTax) + "）は、そのまま転記ガイドの「所得税の源泉徴収税額」に使われます。";
     } else if (t.feeTax > 0 || bookWh > 0) {
       var diff = t.feeTax - bookWh;
-      msg += "照合（報酬分）：票の源泉徴収税額の合計 " + fmt(t.feeTax) + " ／ 帳簿の源泉徴収額の合計 " + fmt(bookWh) + (diff === 0 ? " ＝ 一致しています。" : " ＝ 差額 " + fmt(Math.abs(diff)) + (diff > 0 ? "（票の方が多い）" : "（帳簿の方が多い）") + "。票が正です。収入の窓の源泉徴収額を見直してください。");
+      msg += "照合（報酬分）：票の源泉徴収税額の合計 " + fmt(t.feeTax) + " ／ 帳簿の源泉徴収額の合計 " + fmt(bookWh) + (diff === 0 ? " ＝ 一致しています。" : " ＝ 差額 " + fmt(Math.abs(diff)) + (diff > 0 ? "（票の方が多い）" : "（帳簿の方が多い）") + "。転記ガイドには大きい方の金額を使い、内訳も併記します。支払調書と入金明細で最終確認してください。");
     }
     if (t.salTax > 0) msg += (msg ? " " : "") + "給与分の源泉徴収税額 " + fmt(t.salTax) + " は、報酬分と合わせて確定申告書 第二表へ転記します。";
   }
@@ -1373,7 +1375,10 @@ function guideRows() {
   });
   var gst = slipTotals_();
   if (gst.count > 0) {
-    rows.push(["所得税の源泉徴収税額", gst.allTax, "確定申告書 第二表『所得税の源泉徴収税額』欄へ（源泉徴収票・支払調書の合計）"]);
+    var guideWhG = gst.salTax + Math.max(gst.feeTax, ag.whTotal);
+    var whDest = "確定申告書 第二表『所得税の源泉徴収税額』欄へ";
+    if (gst.feeTax !== ag.whTotal) whDest += "（内訳：給与分 " + gst.salTax.toLocaleString("ja-JP") + "円＋報酬分。報酬分は票 " + gst.feeTax.toLocaleString("ja-JP") + "円と帳簿 " + ag.whTotal.toLocaleString("ja-JP") + "円に差があるため大きい方を採用。支払調書と入金明細で最終確認してください）";
+    rows.push(["所得税の源泉徴収税額", guideWhG, whDest]);
     if (gst.salGross > 0) {
       rows.push(["給与の収入金額", gst.salGross, "確定申告書 第一表 収入金額の『給与』欄へ"]);
       if (gst.salNet > 0) rows.push(["給与所得の金額", gst.salNet, "確定申告書 第一表 所得金額の『給与』欄へ"]);
