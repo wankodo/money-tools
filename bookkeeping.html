@@ -1947,6 +1947,7 @@ function taxAgg_() {
   // 資産の売却：売却した年の分だけ、売却代金のうち事業で使う分を、その資産の消費税区分で課税売上に入れる。
   // 除却は課税売上ではないので入れない。売却の仕訳は kind:"manual" で作られ、上の entries ループでは売上として数えないため、ここで入れても二重計上にはならない
   var saleAdd = false;
+  var saleSales = { "10": 0, "8": 0 };
   (store.assets || []).forEach(function (a) {
     if (!a.disposed || a.disposed.type !== "sale") return;
     if (parseInt(a.disposed.date.slice(0, 4), 10) !== cyTax) return;
@@ -1956,7 +1957,9 @@ function taxAgg_() {
     if (t !== "10" && t !== "8") return;
     if (yd.taxRegDate && a.disposed.date < yd.taxRegDate) return;
     saleAdd = true; // この年に課税売上へ加算される売却がある（renderTax の簡易課税の注意書きの表示判定に使う）
-    sales[t] += Math.round((a.disposed.price || 0) * (a.ratio == null ? 100 : a.ratio) / 100);
+    var saleAmt = Math.round((a.disposed.price || 0) * (a.ratio == null ? 100 : a.ratio) / 100);
+    saleSales[t] += saleAmt;
+    sales[t] += saleAmt;
   });
   // 課税標準額：税率区分ごとに税抜換算（1円未満切捨て）し、区分ごとに千円未満を切り捨てて合算する（申告書・付表の作り）
   function taxBase_(incl, rate) {
@@ -1966,15 +1969,26 @@ function taxAgg_() {
   var std10 = taxBase_(sales["10"], 10), std8 = taxBase_(sales["8"], 8);
   var standard = std10 + std8;
   // 国税の消費税額：標準額×7.8%（軽減税率分は×6.24%）
-  var sTax = Math.floor(std10 * 0.078) + Math.floor(std8 * 0.0624);
+  var sTax10 = Math.floor(std10 * 0.078), sTax8 = Math.floor(std8 * 0.0624);
+  var sTax = sTax10 + sTax8;
+  function saleTaxShare_(inclTotal, inclSale, rate, taxPart) {
+    if (inclSale <= 0 || inclTotal <= 0 || taxPart <= 0) return 0;
+    var exTotal = Math.floor(inclTotal * 100 / (100 + rate));
+    var exSale = Math.floor(inclSale * 100 / (100 + rate));
+    if (exTotal <= 0) return 0;
+    return Math.floor(taxPart * exSale / exTotal);
+  }
+  var sTaxSale = saleTaxShare_(sales["10"], saleSales["10"], 10, sTax10) + saleTaxShare_(sales["8"], saleSales["8"], 8, sTax8);
+  var sTaxNormal = sTax - sTaxSale;
   // 控除対象仕入税額（原則課税）：課税仕入（税込）から国税分だけを割り戻す
   var pTax = Math.floor(purch["10"] * 7.8 / 110) + Math.floor(purch["8"] * 6.24 / 108);
   var mode = taxMode_();
   var credit = 0;
   if (mode === "general") credit = pTax;
-  else if (mode === "simple") credit = Math.floor(sTax * SIMPLE_RATES[yd.taxBiz || "5"] / 10);
+  else if (mode === "simple") credit = saleAdd ? Math.floor(sTaxNormal * SIMPLE_RATES[yd.taxBiz || "5"] / 10) + Math.floor(sTaxSale * 6 / 10) : Math.floor(sTax * SIMPLE_RATES[yd.taxBiz || "5"] / 10);
   else if (mode === "niwari") credit = Math.floor(sTax * 8 / 10);
   else if (mode === "sanwari") credit = Math.floor(sTax * 7 / 10);
+  var creditSale = (mode === "simple" && saleAdd) ? Math.floor(sTaxSale * 6 / 10) : 0;
   var payRaw = sTax - credit;
   var payNational, payLocal, payTotal;
   if (payRaw >= 0) {
@@ -1987,7 +2001,7 @@ function taxAgg_() {
     payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78 / 100) * 100;
     payTotal = payNational + payLocal;
   }
-  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd };
+  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd, saleSales: saleSales, sTaxSale: sTaxSale, creditSale: creditSale };
 }
 function renderTax() {
   var card = $("taxCard");
@@ -2008,6 +2022,12 @@ function renderTax() {
   h += row("控除対象仕入税額（国税分）", ta.pTax);
   h += '<tr><td>計算方式</td><td class="num">' + modeName + "</td></tr>";
   h += row("控除税額", ta.credit);
+  if (mode === "simple" && ta.saleAdd) {
+    if (ta.saleSales["10"] > 0) h += row("　うち固定資産の売却分（10%・税込）", ta.saleSales["10"]);
+    if (ta.saleSales["8"] > 0) h += row("　うち固定資産の売却分（8%・税込）", ta.saleSales["8"]);
+    h += row("　売却分に係る消費税額（国税分）", ta.sTaxSale);
+    h += row("　売却分の控除税額（第四種事業・みなし仕入率60%）", ta.creditSale);
+  }
   if (ta.payNational >= 0) {
     h += row("差引税額（国税・100円未満切捨て）", ta.payNational);
     h += row("地方消費税（譲渡割額）", ta.payLocal);
@@ -2026,7 +2046,7 @@ function renderTax() {
     if (cyH !== 2027 && cyH !== 2028) h += '<tr><td colspan="2" class="note">3割特例の対象は令和9年分・10年分（2027・2028年分）です。この年（' + cyH + '年分）は対象期間外のため、この計算結果は申告には使えません。</td></tr>';
   }
   if (mode === "sanwari") h += '<tr><td colspan="2" class="note">3割特例は個人事業者限定で、令和9年分・10年分（2027・2028年分）が対象です。要件：インボイスの登録により免税事業者から課税事業者になったこと、基準期間（2年前）の課税売上高が1,000万円以下であることなど。使う場合は確定申告書に3割特例の適用を受ける旨の付記が必要です。適用条件は設定画面のチェック項目で確認してください（条件を満たさない場合は使えません）。</td></tr>';
-  if (mode === "simple" && ta.saleAdd) h += '<tr><td colspan="2" class="note">簡易課税では、事業用資産の売却は第四種事業（みなし仕入率60%）として計算するのが原則ですが、このツールでは売却分も現在の事業区分のみなし仕入率で計算しています。資産を売却した年の申告では、税務署や税理士に確認してください。</td></tr>';
+  if (mode === "simple" && ta.saleAdd) h += '<tr><td colspan="2" class="note">簡易課税の計算では、事業用資産の売却分を通常の売上と分離し、第四種事業（みなし仕入率60%）で計算しています。売却分に係る消費税額は、税率区分（10%／8%）ごとに、消費税額を税抜換算した課税売上の金額比で按分したものです（按分の端数は通常分に寄せています）。課税標準額の千円未満切捨ては、売却分と通常分を合わせた税率区分ごとの合計に対して行っています。</td></tr>';
   $("taxBody").innerHTML = h;
 }
 
@@ -2584,6 +2604,7 @@ function guideRows() {
     rows.push(["課税標準額", ta.standard, "消費税申告書 第一表『課税標準額』欄へ（税率区分ごとに千円未満切り捨て済み）"]);
     rows.push(["消費税額（国税分）", ta.sTax, "消費税申告書 第一表『消費税額』欄へ（課税標準額×7.8%・軽減税率分は×6.24%で計算した国税分）"]);
     rows.push(["控除税額", ta.credit, "消費税申告書 第一表の控除税額の欄へ（計算方式により求めた額）"]);
+    if (taxMode_() === "simple" && ta.saleAdd) rows.push(["うち固定資産売却分の控除税額（第四種事業・みなし仕入率60%）", ta.creditSale, "簡易課税では事業用資産の売却は第四種事業として計算します。この金額は上の控除税額に含まれています"]);
     if (ta.payNational >= 0) {
       rows.push(["差引税額（消費税・国税）", ta.payNational, "消費税申告書 第一表『差引税額』欄へ"]);
       rows.push(["地方消費税の譲渡割額", ta.payLocal, "消費税申告書 第一表『地方消費税の譲渡割額』欄へ"]);
