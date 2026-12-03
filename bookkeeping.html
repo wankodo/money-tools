@@ -491,6 +491,30 @@ gtag('config', 'G-QQ4435VBMK');
       </div>
       <p class="note" id="slipCheck"></p>
     </div>
+    <div class="card fold" data-fold="loan">
+      <h2>住宅ローン控除の窓</h2>
+      <p class="note">住宅ローン控除（住宅借入金等特別控除）を受ける年は、年末の借入残高を登録します。控除額は「年末残高×控除率」が目安ですが、上限額は住宅の種別（長期優良・ZEH・省エネ等）と入居した年で変わります。金融機関から届く年末残高証明書と、税務署の計算明細書で計算した額が違う場合は、明細書の額に直してください。控除は所得税額が上限で、引ききれない分は住民税から差し引かれる場合があります。</p>
+      <div class="frow">
+        <div>
+          <label class="flabel" for="lnBalance">年末の借入残高（円）</label>
+          <input type="number" id="lnBalance" min="0" step="1" placeholder="年末残高証明書の額">
+        </div>
+        <div>
+          <label class="flabel" for="lnRate">控除率</label>
+          <select id="lnRate">
+            <option value="0.7">0.7％（令和4年以降に入居）</option>
+            <option value="1">1％（令和3年以前に入居）</option>
+          </select>
+        </div>
+      </div>
+      <label class="flabel" for="lnCredit">住宅借入金等特別控除の額（円）</label>
+      <input type="number" id="lnCredit" min="0" step="1" placeholder="残高×控除率で自動計算されます">
+      <div class="row">
+        <button class="btn" id="lnSave">登録する</button>
+        <button class="btn btn-del" id="lnClear">登録を消す</button>
+      </div>
+      <p class="note" id="lnInfo"></p>
+    </div>
   </div>
 
   <div class="tabpage" id="tab-list">
@@ -532,6 +556,14 @@ gtag('config', 'G-QQ4435VBMK');
         </table>
       </div>
       <p class="note">収入から天引きされた源泉徴収税額の年間合計です。確定申告書 第二表の『所得税の源泉徴収税額』欄へ転記し、計算した税額から差し引いて精算します。転記ガイド付きCSVにも含まれます。支払調書が届いたら、金額が合っているか照合してください。</p>
+      <h3>住宅借入金等特別控除</h3>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>項目</th><th class="num">金額</th></tr></thead>
+          <tbody id="loanBody"></tbody>
+        </table>
+      </div>
+      <p class="note">住宅ローン控除は、所得控除ではなく税額控除です。確定申告書 第一表の『住宅借入金等特別控除』欄へ転記します。入力タブの「住宅ローン控除の窓」で登録します。転記ガイド付きCSVにも含まれます。</p>
     </div>
     <div class="card" id="bsCard">
       <h2>貸借対照表の簡易集計</h2>
@@ -717,7 +749,7 @@ var IMPORT_PRESETS = [
 ];
 
 function freshYear() {
-  return { type: "blue65", opening: { cash: 0, bank: 0, capital: 0 }, entries: [], fixed: [], slips: [], lastExport: null, dirty: false, seq: 0 };
+  return { type: "blue65", opening: { cash: 0, bank: 0, capital: 0 }, entries: [], fixed: [], slips: [], loan: null, lastExport: null, dirty: false, seq: 0 };
 }
 function loadStore() {
   try {
@@ -1114,8 +1146,25 @@ function renderSlips() {
   $("slipCheck").textContent = msg;
 }
 
+function loan_() { var yd = Y(); return yd.loan || null; }
+function renderLoan() {
+  var l = loan_();
+  if (document.activeElement !== $("lnBalance")) $("lnBalance").value = l ? (l.balance || "") : "";
+  if (document.activeElement !== $("lnCredit")) $("lnCredit").value = l ? (l.credit || "") : "";
+  if (l) $("lnRate").value = String(l.rate != null ? l.rate : 0.7);
+  $("lnInfo").textContent = (l && l.credit > 0)
+    ? "登録中：年末残高 " + fmt(l.balance) + "／控除率 " + l.rate + "％／控除額 " + fmt(l.credit) + "。転記ガイドと集計に反映されます。"
+    : "まだ登録がありません。住宅ローン控除を受ける年だけ登録してください。";
+  var lb = $("loanBody");
+  if (lb) {
+    lb.innerHTML = (l && l.credit > 0)
+      ? "<tr><td>住宅借入金等特別控除（税額控除）</td><td class=\"num\">" + fmt(l.credit) + "</td></tr>"
+      : '<tr><td colspan="2" class="note">住宅ローン控除の登録はありません。</td></tr>';
+  }
+}
+
 function renderAll() {
-  renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips();
+  renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips(); renderLoan();
   var yd = Y();
   $("opCash").value = yd.opening.cash || "";
   $("opBank").value = yd.opening.bank || "";
@@ -1385,6 +1434,8 @@ function guideRows() {
       if (gst.salIns > 0) rows.push(["社会保険料控除", gst.salIns, "確定申告書 第一表 所得控除の『社会保険料控除』欄へ"]);
     }
   } else if (ag.whTotal > 0) rows.push(["所得税の源泉徴収税額", ag.whTotal, "確定申告書 第二表『所得税の源泉徴収税額』欄へ"]);
+  var ln = loan_();
+  if (ln && ln.credit > 0) rows.push(["住宅借入金等特別控除", ln.credit, "確定申告書 第一表『住宅借入金等特別控除』欄へ（税額控除）"]);
   var cyGuide = parseInt(store.currentYear, 10);
   (store.assets || []).forEach(function (a) {
     var cur = null;
@@ -1703,6 +1754,27 @@ function init() {
     slips_().push(s);
     touch(); renderAll();
     $("slPayer").value = ""; $("slGross").value = ""; $("slTax").value = ""; $("slNet").value = ""; $("slIns").value = "";
+  });
+  function loanAutoCalc() {
+    var bal = parseInt($("lnBalance").value, 10);
+    if (!bal || bal <= 0) return;
+    var rate = parseFloat($("lnRate").value) || 0.7;
+    $("lnCredit").value = Math.floor(bal * rate / 100);
+  }
+  $("lnBalance").addEventListener("change", loanAutoCalc);
+  $("lnRate").addEventListener("change", loanAutoCalc);
+  $("lnSave").addEventListener("click", function () {
+    var bal = parseInt($("lnBalance").value, 10);
+    var credit = parseInt($("lnCredit").value, 10);
+    if (!bal || bal <= 0) { alert("年末の借入残高を入れてください。"); return; }
+    if (!credit || credit <= 0) { alert("控除額を入れてください。"); return; }
+    if (credit > bal) { alert("控除額が残高を超えています。"); return; }
+    Y().loan = { balance: bal, rate: parseFloat($("lnRate").value) || 0.7, credit: credit };
+    touch(); renderAll();
+  });
+  $("lnClear").addEventListener("click", function () {
+    Y().loan = null;
+    touch(); renderAll();
   });
   $("inAdd").addEventListener("click", function () {
     var amount = parseInt($("inAmount").value, 10);
