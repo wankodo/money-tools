@@ -694,6 +694,7 @@ gtag('config', 'G-QQ4435VBMK');
       <div class="row"><button class="btn" id="pmSave">支払先の情報を保存</button></div>
       <p class="note">支払調書の作成に使う、支払先の住所と区分を登録する場所です。マイナンバーはこのツールの対象外です。絶対に入力しないでください。マイナンバーは別途ご自身で保管し、CSVを出力した後に、各自で照合してCSVの空欄へ入力してください。</p>
       <p class="note">源泉徴収した支出のうち、支払先が入力されているものを集計しています。この数字をもとに、支払先ごとに「報酬、料金、契約金及び賞金の支払調書」を作成します。支払先は完全一致でまとめられるので、同じ相手は同じ表記で入れてください。</p>
+      <div id="taxFormsBlock">
       <h3>給与支払報告書・源泉徴収票のための集計</h3>
       <div class="tblwrap">
         <table>
@@ -706,11 +707,20 @@ gtag('config', 'G-QQ4435VBMK');
       <h3>所得税徴収高計算書のための月別集計</h3>
       <div class="tblwrap">
         <table>
-          <thead><tr><th>月</th><th class="num">給与の人数</th><th class="num">給与分の源泉徴収税額</th><th class="num">報酬の件数</th><th class="num">報酬分の源泉徴収税額</th></tr></thead>
+          <thead><tr><th>月</th><th class="num">給与の人数</th><th class="num">給与の支給額</th><th class="num">給与分の源泉徴収税額</th><th class="num">報酬の件数</th><th class="num">報酬の支払総額</th><th class="num">報酬分の源泉徴収税額</th></tr></thead>
           <tbody id="choshuBody"></tbody>
         </table>
       </div>
       <p class="note">源泉徴収した所得税は、原則として徴収した月の翌月10日までに、所得税徴収高計算書（納付書）で納付します。給与分は「給与の窓」の支給実績から、報酬分は源泉徴収した支出の記録から集計しています。</p>
+      <h3>法定調書合計表の数字</h3>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>調書の種類</th><th class="num">人員・件数</th><th class="num">支払金額</th><th class="num">源泉徴収税額</th></tr></thead>
+          <tbody id="hoteiBody"></tbody>
+        </table>
+      </div>
+      <p class="note">法定調書合計表は、支払調書や源泉徴収票と一緒に、翌年1月31日までに税務署へ提出します。給与分は記録した全員分で集計しています（税務署へ源泉徴収票を提出する範囲は、年末調整をした人で支給額が250万円を超える人などが対象です）。このツールで扱っていない種類の調書（配当、不動産の使用料など）は含まれません。</p>
+      </div>
     </div>
     <div class="card" id="bsCard">
       <h2>貸借対照表の簡易集計</h2>
@@ -737,7 +747,7 @@ gtag('config', 'G-QQ4435VBMK');
       <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。</p>
       <input type="file" id="restoreJsonFile" accept=".json,application/json">
       <h3>完全バックアップ（フルセットZIP）</h3>
-      <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSV（給与の記録がある年は給与支払報告書も加わります）と、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
+      <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSV（給与や源泉徴収の記録がある年は、給与支払報告書・所得税徴収高計算書・法定調書合計表も加わります）と、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
       <button class="btn" id="exportCsvSet">完全バックアップを書き出す</button>
       <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。</p>
       <h3>帳簿保存用CSVを読み込む（復元）</h3>
@@ -1508,13 +1518,14 @@ function renderPayroll() {
   }).join("") : '<tr><td colspan="8">給与の記録がありません。</td></tr>';
   var tp = 0, tw = 0; rows.forEach(function (r) { tp += r.pay; tw += r.wh; });
   $("payrollTotal").textContent = rows.length ? ("総括表の数字：対象 " + rows.length + "人／支払金額の合計 " + tp.toLocaleString("ja-JP") + "円／源泉徴収税額の合計 " + tw.toLocaleString("ja-JP") + "円") : "";
-  var sal = {}, fee = {};
-  payroll_().forEach(function (r) { var m = sal[r.month] || (sal[r.month] = { ppl: {}, wh: 0 }); m.ppl[r.empId] = 1; m.wh += r.wh || 0; });
-  sortedEntries().forEach(function (e) { if (e.kind === "expense" && (e.wh || 0) > 0) { var mo = parseInt(e.date.slice(5, 7), 10); var f = fee[mo] || (fee[mo] = { count: 0, wh: 0 }); f.count++; f.wh += e.wh; } });
+  var hasFee = sortedEntries().some(function (e) { return e.kind === "expense" && (e.wh || 0) > 0; });
+  $("taxFormsBlock").style.display = (rows.length || hasFee) ? "" : "none";
+  var ca = choshuAgg_();
   var html = "";
-  for (var i = 1; i <= 12; i++) { var sm = sal[i] || { ppl: {}, wh: 0 }; var fm = fee[i] || { count: 0, wh: 0 };
-    html += "<tr><td>" + i + '月</td><td class="num">' + Object.keys(sm.ppl).length + '</td><td class="num">' + sm.wh.toLocaleString("ja-JP") + '</td><td class="num">' + fm.count + '</td><td class="num">' + fm.wh.toLocaleString("ja-JP") + "</td></tr>"; }
+  for (var i = 1; i <= 12; i++) { var sm = ca.sal[i] || { ppl: {}, pay: 0, wh: 0 }; var fm = ca.fee[i] || { count: 0, pay: 0, wh: 0 };
+    html += "<tr><td>" + i + '月</td><td class="num">' + Object.keys(sm.ppl).length + '</td><td class="num">' + sm.pay.toLocaleString("ja-JP") + '</td><td class="num">' + sm.wh.toLocaleString("ja-JP") + '</td><td class="num">' + fm.count + '</td><td class="num">' + fm.pay.toLocaleString("ja-JP") + '</td><td class="num">' + fm.wh.toLocaleString("ja-JP") + "</td></tr>"; }
   $("choshuBody").innerHTML = html;
+  renderHotei_();
 }
 function exportPayrollCSV() {
   var rows = payrollAgg_();
@@ -1528,6 +1539,56 @@ function exportPayrollCSV() {
   lines.push(["総括表：支払金額の合計", tp].map(csvCell).join(","));
   lines.push(["総括表：源泉徴収税額の合計", tw].map(csvCell).join(","));
   downloadCSV("給与支払報告書_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
+}
+
+function choshuAgg_() {
+  var sal = {}, fee = {};
+  payroll_().forEach(function (r) { var m = sal[r.month] || (sal[r.month] = { ppl: {}, pay: 0, wh: 0 }); m.ppl[r.empId] = 1; m.pay += r.pay || 0; m.wh += r.wh || 0; });
+  sortedEntries().forEach(function (e) { if (e.kind === "expense" && (e.wh || 0) > 0) { var mo = parseInt(e.date.slice(5, 7), 10); var f = fee[mo] || (fee[mo] = { count: 0, pay: 0, wh: 0 }); f.count++; f.pay += e.amount || 0; f.wh += e.wh; } });
+  return { sal: sal, fee: fee };
+}
+function renderHotei_() {
+  var pa = payeeAgg_(); var pr = payrollAgg_();
+  var sp = 0, sw = 0; pr.forEach(function (r) { sp += r.pay; sw += r.wh; });
+  var fp = 0, fw = 0, fc = 0;
+  pa.rows.forEach(function (r) { fp += r.amount; fw += r.wh; fc++; });
+  if (pa.noPayee.count) { fp += pa.noPayee.amount; fw += pa.noPayee.wh; }
+  var rows = [
+    ["給与所得の源泉徴収票（給与等）", pr.length, sp, sw],
+    ["報酬、料金、契約金及び賞金の支払調書", fc, fp, fw]
+  ];
+  $("hoteiBody").innerHTML = rows.map(function (r) {
+    return "<tr><td>" + r[0] + '</td><td class="num">' + r[1].toLocaleString("ja-JP") + '</td><td class="num">' + r[2].toLocaleString("ja-JP") + '</td><td class="num">' + r[3].toLocaleString("ja-JP") + "</td></tr>";
+  }).join("") + "<tr><td>合計</td><td class=\"num\">" + (pr.length + fc).toLocaleString("ja-JP") + '</td><td class="num">' + (sp + fp).toLocaleString("ja-JP") + '</td><td class="num">' + (sw + fw).toLocaleString("ja-JP") + "</td></tr>";
+}
+function exportChoshuCSV() {
+  var ca = choshuAgg_();
+  var lines = [["月", "区分", "人員・件数", "支給額・支払総額", "税額"].map(csvCell).join(",")];
+  var any = false, tSal = { ppl: 0, pay: 0, wh: 0 }, tFee = { count: 0, pay: 0, wh: 0 };
+  for (var i = 1; i <= 12; i++) {
+    var s = ca.sal[i], f = ca.fee[i];
+    if (s && s.wh) { any = true; var np = Object.keys(s.ppl).length; lines.push([i + "月分", "給与（俸給給与等）", np, s.pay, s.wh].map(csvCell).join(",")); tSal.pay += s.pay; tSal.wh += s.wh; }
+    if (f && f.wh) { any = true; lines.push([i + "月分", "報酬・料金等", f.count, f.pay, f.wh].map(csvCell).join(",")); tFee.count += f.count; tFee.pay += f.pay; tFee.wh += f.wh; }
+  }
+  if (!any) return;
+  lines.push(["年間合計", "給与（俸給給与等）", "", tSal.pay, tSal.wh].map(csvCell).join(","));
+  lines.push(["年間合計", "報酬・料金等", tFee.count, tFee.pay, tFee.wh].map(csvCell).join(","));
+  lines.push(["※納付は、原則として徴収した月の翌月10日までです。年末調整による超過税額・不足税額の調整は含まれません"].map(csvCell).join(","));
+  downloadCSV("所得税徴収高計算書_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
+}
+function exportHoteiCSV() {
+  var pa = payeeAgg_(); var pr = payrollAgg_();
+  if (!pr.length && !pa.rows.length && !pa.noPayee.count) return;
+  var sp = 0, sw = 0; pr.forEach(function (r) { sp += r.pay; sw += r.wh; });
+  var fp = 0, fw = 0, fc = 0;
+  pa.rows.forEach(function (r) { fp += r.amount; fw += r.wh; fc++; });
+  if (pa.noPayee.count) { fp += pa.noPayee.amount; fw += pa.noPayee.wh; }
+  var lines = [["調書の種類", "人員・件数", "支払金額", "源泉徴収税額"].map(csvCell).join(",")];
+  lines.push(["給与所得の源泉徴収票（給与等）", pr.length, sp, sw].map(csvCell).join(","));
+  lines.push(["報酬、料金、契約金及び賞金の支払調書", fc, fp, fw].map(csvCell).join(","));
+  lines.push(["合計", pr.length + fc, sp + fp, sw + fw].map(csvCell).join(","));
+  lines.push(["※給与分は記録した全員分です。このツールで扱っていない種類の調書（配当、不動産の使用料など）は含まれません"].map(csvCell).join(","));
+  downloadCSV("法定調書合計表_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
 }
 
 function renderPayee() {
@@ -1984,7 +2045,7 @@ function exportCsvFullSet() {
   ZIP_CAPTURE = [];
   var files;
   try {
-    exportJournalCSV(); exportLedgerCSV(); exportLogCSV(); exportFinancialCSV(); exportGuideCSV(); exportPayeeCSV(); exportPayrollCSV();
+    exportJournalCSV(); exportLedgerCSV(); exportLogCSV(); exportFinancialCSV(); exportGuideCSV(); exportPayeeCSV(); exportPayrollCSV(); exportChoshuCSV(); exportHoteiCSV();
   } finally {
     files = ZIP_CAPTURE; ZIP_CAPTURE = null;
   }
