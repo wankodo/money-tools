@@ -1309,15 +1309,19 @@ function renderPL() {
   if (!anyDed) dh = '<tr><td colspan="2" class="note">控除に振り分けられた項目はまだありません。</td></tr>';
   $("dedBody").innerHTML = dh;
   var trRows = "";
+  var lumpSaleT = false;
   (store.assets || []).forEach(function (a) {
     if (!a.disposed || a.disposed.type !== "sale") return;
     var dyT = parseInt(a.disposed.date.slice(0, 4), 10);
     var bookT = effTreat_(a) === "small" ? 0 : bookAt_(a, dyT);
     var gainT = (a.disposed.price || 0) - bookT;
     var bizGain = Math.round(gainT * (a.ratio == null ? 100 : a.ratio) / 100);
-    var lumpNoteT = effTreat_(a) === "lump" ? " ※一括償却資産は、税務上は事業所得として扱う特例があります（この目安は通常資産と同じ計算です）" : "";
+    var isLumpT = effTreat_(a) === "lump";
+    if (isLumpT) lumpSaleT = true;
+    var lumpNoteT = isLumpT ? " ※一括償却資産は、税務上は事業所得として扱う特例があります（この目安は通常資産と同じ計算です）" : "";
     trRows += "<tr><td>" + esc(a.name) + "の売却（" + a.disposed.date + "）：" + (gainT >= 0 ? "譲渡益" : "譲渡損") + 'の目安（事業割合分）' + lumpNoteT + '</td><td class="num">' + fmt(bizGain) + "</td></tr>";
   });
+  if (lumpSaleT) trRows += '<tr><td colspan="2" class="note">一括償却資産の売却については、税務上は事業所得として扱う特例があるため、申告の際は税務署や税理士に確認してください（ここでの目安は通常資産と同じ計算で表示しています）。</td></tr>';
   $("transferBody").innerHTML = trRows || '<tr><td colspan="2" class="note">売却した資産はまだありません。</td></tr>';
   var st = slipTotals_();
   if (st.count > 0) {
@@ -1942,6 +1946,7 @@ function taxAgg_() {
   });
   // 資産の売却：売却した年の分だけ、売却代金のうち事業で使う分を、その資産の消費税区分で課税売上に入れる。
   // 除却は課税売上ではないので入れない。売却の仕訳は kind:"manual" で作られ、上の entries ループでは売上として数えないため、ここで入れても二重計上にはならない
+  var saleAdd = false;
   (store.assets || []).forEach(function (a) {
     if (!a.disposed || a.disposed.type !== "sale") return;
     if (parseInt(a.disposed.date.slice(0, 4), 10) !== cyTax) return;
@@ -1950,6 +1955,7 @@ function taxAgg_() {
     var t = (a.disposed.tax != null && a.disposed.tax !== "") ? a.disposed.tax : (a.tax || "10");
     if (t !== "10" && t !== "8") return;
     if (yd.taxRegDate && a.disposed.date < yd.taxRegDate) return;
+    saleAdd = true; // この年に課税売上へ加算される売却がある（renderTax の簡易課税の注意書きの表示判定に使う）
     sales[t] += Math.round((a.disposed.price || 0) * (a.ratio == null ? 100 : a.ratio) / 100);
   });
   // 課税標準額：税率区分ごとに税抜換算（1円未満切捨て）し、区分ごとに千円未満を切り捨てて合算する（申告書・付表の作り）
@@ -1981,7 +1987,7 @@ function taxAgg_() {
     payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78 / 100) * 100;
     payTotal = payNational + payLocal;
   }
-  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8 };
+  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd };
 }
 function renderTax() {
   var card = $("taxCard");
@@ -2020,6 +2026,7 @@ function renderTax() {
     if (cyH !== 2027 && cyH !== 2028) h += '<tr><td colspan="2" class="note">3割特例の対象は令和9年分・10年分（2027・2028年分）です。この年（' + cyH + '年分）は対象期間外のため、この計算結果は申告には使えません。</td></tr>';
   }
   if (mode === "sanwari") h += '<tr><td colspan="2" class="note">3割特例は個人事業者限定で、令和9年分・10年分（2027・2028年分）が対象です。要件：インボイスの登録により免税事業者から課税事業者になったこと、基準期間（2年前）の課税売上高が1,000万円以下であることなど。使う場合は確定申告書に3割特例の適用を受ける旨の付記が必要です。適用条件は設定画面のチェック項目で確認してください（条件を満たさない場合は使えません）。</td></tr>';
+  if (mode === "simple" && ta.saleAdd) h += '<tr><td colspan="2" class="note">簡易課税では、事業用資産の売却は第四種事業（みなし仕入率60%）として計算するのが原則ですが、このツールでは売却分も現在の事業区分のみなし仕入率で計算しています。資産を売却した年の申告では、税務署や税理士に確認してください。</td></tr>';
   $("taxBody").innerHTML = h;
 }
 
