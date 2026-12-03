@@ -591,7 +591,7 @@ gtag('config', 'G-QQ4435VBMK');
       <label class="flabel" for="pmAddress">支払先の住所</label>
       <input type="text" id="pmAddress" placeholder="例：東京都台東区○○ 1-2-3">
       <div class="row"><button class="btn" id="pmSave">支払先の情報を保存</button></div>
-      <p class="note">支払調書の作成に使う、支払先の住所と区分を登録する場所です。マイナンバーはこのツールでは扱いません。税務署へ提出する用紙に書く時に、直接記入してください。</p>
+      <p class="note">支払調書の作成に使う、支払先の住所と区分を登録する場所です。マイナンバーはこのツールの対象外です。絶対に入力しないでください。マイナンバーは別途ご自身で保管し、CSVを出力した後に、各自で照合してCSVの空欄へ入力してください。</p>
       <div class="row"><button class="btn" id="payeeCsvBtn">支払先別集計CSVをダウンロード</button></div>
       <p class="note">源泉徴収した支出のうち、支払先が入力されているものを集計しています。この数字をもとに、支払先ごとに「報酬、料金、契約金及び賞金の支払調書」を作成します。支払先は完全一致でまとめられるので、同じ相手は同じ表記で入れてください。</p>
     </div>
@@ -1893,9 +1893,11 @@ function init() {
   $("payeeCsvBtn").addEventListener("click", function () {
     var pa = payeeAgg_();
     var master = payeeMaster_();
-    var lines = [["支払先", "住所", "区分", "支払件数", "支払総額", "源泉徴収税額"].map(csvCell).join(",")];
-    pa.rows.forEach(function (r) { var m = master[r.name] || {}; lines.push([r.name, m.address || "", m.kubun || "", r.count, r.amount, r.wh].map(csvCell).join(",")); });
-    if (pa.noPayee.count) lines.push(["（支払先が未入力）", "", "", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
+    var lines = [["※「個人番号（マイナンバー）」欄は空欄で出力されます。各自で別途保管しているマイナンバーを照合のうえ、ご自身で入力してください"].map(csvCell).join(","),
+      ["※マイナンバーは帳簿ツールには絶対に入力しないでください"].map(csvCell).join(","),
+      ["支払先", "住所", "個人番号（マイナンバー）", "区分", "支払件数", "支払総額", "源泉徴収税額"].map(csvCell).join(",")];
+    pa.rows.forEach(function (r) { var m = master[r.name] || {}; lines.push([r.name, m.address || "", "", m.kubun || "", r.count, r.amount, r.wh].map(csvCell).join(",")); });
+    if (pa.noPayee.count) lines.push(["（支払先が未入力）", "", "", "", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
     downloadCSV("支払調書集計_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
   });
   $("inAdd").addEventListener("click", function () {
