@@ -750,18 +750,31 @@ gtag('config', 'G-QQ4435VBMK');
       <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSV（給与や源泉徴収の記録がある年は、給与支払報告書・所得税徴収高計算書・法定調書合計表も加わります）と、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
       <button class="btn" id="exportCsvSet">完全バックアップを書き出す</button>
       <h3>個別に書き出す</h3>
+      <p class="note">提出先とタイミングで分けてあります。1つだけ欲しい時にどうぞ。もとになる記録がない書類のグループは表示されません。</p>
+      <div id="grpMonthly">
+        <p class="flabel">税務署へ・毎月（徴収した月の翌月10日まで）</p>
+        <div class="row"><button class="btn ghost" data-exp="choshu" id="expChoshuBtn">所得税徴収高計算書</button></div>
+      </div>
+      <p class="flabel">税務署へ・年1回（1月31日まで）</p>
+      <div class="row">
+        <button class="btn ghost" data-exp="hotei" id="expHoteiBtn">法定調書合計表</button>
+        <button class="btn ghost" data-exp="payee">支払調書集計</button>
+      </div>
+      <div id="grpCity">
+        <p class="flabel">市区町村へ・年1回（1月31日まで）</p>
+        <div class="row"><button class="btn ghost" data-exp="payroll" id="expPayrollBtn">給与支払報告書</button></div>
+      </div>
+      <p class="flabel">確定申告の時（2月16日〜3月16日）</p>
+      <div class="row">
+        <button class="btn ghost" data-exp="financial">決算書</button>
+        <button class="btn ghost" data-exp="guide">転記ガイド</button>
+      </div>
+      <p class="flabel">提出しない・自分の保管用</p>
       <div class="row">
         <button class="btn ghost" data-exp="journal">仕訳帳</button>
         <button class="btn ghost" data-exp="ledger">総勘定元帳</button>
         <button class="btn ghost" data-exp="log">変更履歴</button>
-        <button class="btn ghost" data-exp="financial">決算書</button>
-        <button class="btn ghost" data-exp="guide">転記ガイド</button>
-        <button class="btn ghost" data-exp="payee">支払調書集計</button>
-        <button class="btn ghost" data-exp="payroll" id="expPayrollBtn">給与支払報告書</button>
-        <button class="btn ghost" data-exp="choshu" id="expChoshuBtn">所得税徴収高計算書</button>
-        <button class="btn ghost" data-exp="hotei" id="expHoteiBtn">法定調書合計表</button>
       </div>
-      <p class="note">1つだけ欲しい時は、こちらから個別に書き出せます。給与支払報告書・所得税徴収高計算書・法定調書合計表のボタンは、もとになる記録がある年だけ表示されます。</p>
       <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。</p>
     </div>
 
@@ -2055,9 +2068,9 @@ function renderExpButtons() {
   var hasPayroll = payrollAgg_().length > 0;
   var pa = payeeAgg_();
   var hasFee = pa.rows.length > 0 || pa.noPayee.count > 0;
-  $("expPayrollBtn").style.display = hasPayroll ? "" : "none";
-  $("expChoshuBtn").style.display = (hasPayroll || hasFee) ? "" : "none";
+  $("grpMonthly").style.display = (hasPayroll || hasFee) ? "" : "none";
   $("expHoteiBtn").style.display = (hasPayroll || hasFee) ? "" : "none";
+  $("grpCity").style.display = hasPayroll ? "" : "none";
 }
 
 function exportCsvFullSet() {
