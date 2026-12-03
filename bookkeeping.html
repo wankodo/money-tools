@@ -518,6 +518,50 @@ gtag('config', 'G-QQ4435VBMK');
       </div>
       <p class="note" id="slipCheck"></p>
     </div>
+    <div class="card fold" data-fold="payroll">
+      <h2>給与の窓</h2>
+      <p class="note">従業員への給与の支給実績を記録する窓です。給与支払報告書と給与所得の源泉徴収票の集計に使います。帳簿の「給料賃金」の記録とは別管理で、ここに入れても帳簿の数字は変わりません。給与計算（保険料や税額の計算）は行いません。支給明細の実績値を転記してください。マイナンバーはこのツールの対象外です。絶対に入力しないでください。</p>
+      <h3>従業員の登録</h3>
+      <div class="frow">
+        <div><label class="flabel" for="empName">氏名</label><input type="text" id="empName" placeholder="例：山田太郎"></div>
+        <div><label class="flabel" for="empBirth">生年月日</label><input type="date" id="empBirth"></div>
+      </div>
+      <label class="flabel" for="empAddr">住所</label>
+      <input type="text" id="empAddr" placeholder="例：東京都台東区○○ 1-2-3">
+      <div class="row"><button class="btn" id="empAdd">従業員を登録</button></div>
+      <div id="empList"></div>
+      <h3>支給実績の記録</h3>
+      <div class="frow">
+        <div><label class="flabel" for="prEmp">従業員</label><select id="prEmp"></select></div>
+        <div><label class="flabel" for="prMonth">支給月</label><select id="prMonth"></select></div>
+        <div><label class="flabel" for="prKind">区分</label><select id="prKind"><option value="salary">月給</option><option value="bonus">賞与</option></select></div>
+      </div>
+      <div class="frow">
+        <div><label class="flabel" for="prPay">支給額（円）</label><input type="number" id="prPay" min="0" step="1"></div>
+        <div><label class="flabel" for="prSi">社会保険料等（円）</label><input type="number" id="prSi" min="0" step="1"></div>
+        <div><label class="flabel" for="prWh">源泉徴収税額（円）</label><input type="number" id="prWh" min="0" step="1"></div>
+      </div>
+      <div class="row"><button class="btn" id="prAdd">支給実績を追加</button></div>
+      <div id="prList"></div>
+      <h3>年末調整のメモ</h3>
+      <p class="note">年末調整の結果を転記する場所です。「給与所得控除後の金額」は支給額の合計から自動計算します（違う場合は上書きできます）。「年調後の源泉徴収税額」を入れると、報告書の税額はそちらが正になります。年の途中で入った人で前職がある場合は、前職分の支給額・社会保険料・源泉徴収税額を入れると合算されます。</p>
+      <div class="frow">
+        <div><label class="flabel" for="ncEmp">従業員</label><select id="ncEmp"></select></div>
+        <div><label class="flabel" for="ncSpouse">控除対象配偶者</label><select id="ncSpouse"><option value="0">なし</option><option value="1">あり</option></select></div>
+        <div><label class="flabel" for="ncDep">扶養親族の数</label><input type="number" id="ncDep" min="0" step="1"></div>
+      </div>
+      <div class="frow">
+        <div><label class="flabel" for="ncAfter">給与所得控除後の金額（円・任意）</label><input type="number" id="ncAfter" min="0" step="1"></div>
+        <div><label class="flabel" for="ncDed">所得控除の額の合計額（円）</label><input type="number" id="ncDed" min="0" step="1"></div>
+        <div><label class="flabel" for="ncTax">年調後の源泉徴収税額（円・任意）</label><input type="number" id="ncTax" min="0" step="1"></div>
+      </div>
+      <div class="frow">
+        <div><label class="flabel" for="ncPrevPay">前職分の支給額（円）</label><input type="number" id="ncPrevPay" min="0" step="1"></div>
+        <div><label class="flabel" for="ncPrevSi">前職分の社会保険料（円）</label><input type="number" id="ncPrevSi" min="0" step="1"></div>
+        <div><label class="flabel" for="ncPrevWh">前職分の源泉徴収税額（円）</label><input type="number" id="ncPrevWh" min="0" step="1"></div>
+      </div>
+      <div class="row"><button class="btn" id="ncSave">年末調整メモを保存</button></div>
+    </div>
     <div class="card fold" data-fold="loan">
       <h2>住宅ローン控除の窓</h2>
       <p class="note">住宅ローン控除（住宅借入金等特別控除）を受ける年は、年末の借入残高を登録します。控除額は「年末残高×控除率」が目安ですが、上限額は住宅の種別（長期優良・ZEH・省エネ等）と入居した年で変わります。金融機関から届く年末残高証明書と、税務署の計算明細書で計算した額が違う場合は、明細書の額に直してください。控除は所得税額が上限で、引ききれない分は住民税から差し引かれる場合があります。</p>
@@ -657,6 +701,23 @@ gtag('config', 'G-QQ4435VBMK');
       <div class="row"><button class="btn" id="pmSave">支払先の情報を保存</button></div>
       <p class="note">支払調書の作成に使う、支払先の住所と区分を登録する場所です。マイナンバーはこのツールの対象外です。絶対に入力しないでください。マイナンバーは別途ご自身で保管し、CSVを出力した後に、各自で照合してCSVの空欄へ入力してください。</p>
       <p class="note">源泉徴収した支出のうち、支払先が入力されているものを集計しています。この数字をもとに、支払先ごとに「報酬、料金、契約金及び賞金の支払調書」を作成します。支払先は完全一致でまとめられるので、同じ相手は同じ表記で入れてください。</p>
+      <h3>給与支払報告書・源泉徴収票のための集計</h3>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>氏名</th><th class="num">支払金額</th><th class="num">給与所得控除後の金額</th><th class="num">所得控除の額の合計額</th><th class="num">社会保険料等の金額</th><th class="num">源泉徴収税額</th><th>配偶者</th><th class="num">扶養</th></tr></thead>
+          <tbody id="payrollBody"></tbody>
+        </table>
+      </div>
+      <p class="note" id="payrollTotal"></p>
+      <p class="note">給与支払報告書は、翌年1月31日までに、従業員の住所地の市区町村へ提出します。給与所得の源泉徴収票は本人へ交付し、一定の範囲の人は税務署へも提出します。個人番号（マイナンバー）はこのツールの対象外で、CSVでは空欄になります。別途保管の番号を各自で照合して入力してください。</p>
+      <h3>所得税徴収高計算書のための月別集計</h3>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>月</th><th class="num">給与の人数</th><th class="num">給与分の源泉徴収税額</th><th class="num">報酬の件数</th><th class="num">報酬分の源泉徴収税額</th></tr></thead>
+          <tbody id="choshuBody"></tbody>
+        </table>
+      </div>
+      <p class="note">源泉徴収した所得税は、原則として徴収した月の翌月10日までに、所得税徴収高計算書（納付書）で納付します。給与分は「給与の窓」の支給実績から、報酬分は源泉徴収した支出の記録から集計しています。</p>
     </div>
     <div class="card" id="bsCard">
       <h2>貸借対照表の簡易集計</h2>
@@ -683,7 +744,7 @@ gtag('config', 'G-QQ4435VBMK');
       <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。</p>
       <input type="file" id="restoreJsonFile" accept=".json,application/json">
       <h3>完全バックアップ（フルセットZIP）</h3>
-      <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSVと、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
+      <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSV（給与の記録がある年は給与支払報告書も加わります）と、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
       <button class="btn" id="exportCsvSet">完全バックアップを書き出す</button>
       <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。</p>
       <h3>帳簿保存用CSVを読み込む（復元）</h3>
@@ -1386,6 +1447,93 @@ function payeeAgg_() {
 var PAYEE_LS = "bookkeeping_payees_v1";
 function payeeMaster_() { try { return JSON.parse(localStorage.getItem(PAYEE_LS) || "{}"); } catch (e) { return {}; } }
 function payeeMasterSave_(m) { try { localStorage.setItem(PAYEE_LS, JSON.stringify(m)); } catch (e) {} }
+var EMP_LS = "bookkeeping_employees_v1";
+function empMaster_() { try { var v = JSON.parse(localStorage.getItem(EMP_LS) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function empMasterSave_(m) { try { localStorage.setItem(EMP_LS, JSON.stringify(m)); } catch (e) {} }
+function empById_(id) { var f = empMaster_().filter(function (e) { return e.id === id; }); return f.length ? f[0] : null; }
+function payroll_() { var yd = Y(); if (!yd.payroll) yd.payroll = []; return yd.payroll; }
+function nencho_() { var yd = Y(); if (!yd.nencho) yd.nencho = {}; return yd.nencho; }
+function salaryAfter_(a) {
+  a = Math.floor(a || 0);
+  if (a <= 550999) return 0;
+  if (a <= 1618999) return a - 550000;
+  if (a <= 1619999) return 1069000;
+  if (a <= 1621999) return 1070000;
+  if (a <= 1623999) return 1072000;
+  if (a <= 1627999) return 1076000;
+  var B = Math.floor(a / 4000) * 1000;
+  if (a <= 1799999) return Math.round(B * 2.4) + 100000;
+  if (a <= 3599999) return Math.round(B * 2.8) - 80000;
+  if (a <= 6599999) return Math.round(B * 3.2) - 440000;
+  if (a <= 8499999) return Math.floor(a * 0.9) - 1100000;
+  return a - 1950000;
+}
+function payrollAgg_() {
+  var yd = Y(); var map = {};
+  payroll_().forEach(function (r) { var m = map[r.empId] || (map[r.empId] = { pay: 0, si: 0, wh: 0, count: 0 }); m.pay += r.pay || 0; m.si += r.si || 0; m.wh += r.wh || 0; m.count++; });
+  var nc = yd.nencho || {};
+  return empMaster_().map(function (e) {
+    var m = map[e.id] || { pay: 0, si: 0, wh: 0, count: 0 };
+    var n = nc[e.id] || {};
+    var pay = m.pay + (n.prevPay || 0);
+    var si = m.si + (n.prevSi || 0);
+    var wh = (n.finalTax === "" || n.finalTax == null) ? (m.wh + (n.prevWh || 0)) : n.finalTax;
+    var after = (n.after === "" || n.after == null) ? salaryAfter_(pay) : n.after;
+    return { emp: e, pay: pay, si: si, wh: wh, after: after, ded: n.ded || 0, spouse: n.spouse ? 1 : 0, dep: n.dep || 0, count: m.count };
+  }).filter(function (r) { return r.count > 0 || r.pay > 0; });
+}
+function renderEmpUI() {
+  var emps = empMaster_();
+  var opts = emps.map(function (e) { return '<option value="' + e.id + '">' + esc(e.name) + '</option>'; }).join("");
+  $("prEmp").innerHTML = opts; $("ncEmp").innerHTML = opts;
+  if (!$("prMonth").options.length) { var mo = ""; for (var i = 1; i <= 12; i++) mo += '<option value="' + i + '">' + i + '月</option>'; $("prMonth").innerHTML = mo; }
+  $("empList").innerHTML = emps.length ? emps.map(function (e) {
+    return '<div class="lrow"><span>' + esc(e.name) + (e.birth ? '（' + esc(e.birth) + '）' : '') + (e.address ? ' ' + esc(e.address) : '') + '</span><button class="mini danger" data-del-emp="' + e.id + '">削除</button></div>';
+  }).join("") : '<p class="note">まだ登録がありません。</p>';
+  document.querySelectorAll("[data-del-emp]").forEach(function (b) { b.addEventListener("click", function () {
+    if (!confirm("この従業員を削除しますか？支給実績の集計からも消えます。")) return;
+    empMasterSave_(empMaster_().filter(function (e) { return e.id !== b.getAttribute("data-del-emp"); }));
+    renderEmpUI(); renderPayroll();
+  }); });
+  var rows = payroll_().slice().sort(function (a, b) { return a.month - b.month; });
+  $("prList").innerHTML = rows.length ? rows.map(function (r) {
+    var e = empById_(r.empId);
+    return '<div class="lrow"><span>' + (e ? esc(e.name) : "（削除済み）") + ' ' + r.month + '月 ' + (r.kind === "bonus" ? "賞与" : "月給") + ' ' + (r.pay || 0).toLocaleString("ja-JP") + '円（社保 ' + (r.si || 0).toLocaleString("ja-JP") + '円・源泉 ' + (r.wh || 0).toLocaleString("ja-JP") + '円）</span><button class="mini danger" data-del-pr="' + r.id + '">削除</button></div>';
+  }).join("") : '<p class="note">この年の支給実績はまだありません。</p>';
+  document.querySelectorAll("[data-del-pr]").forEach(function (b) { b.addEventListener("click", function () {
+    var yd2 = Y(); yd2.payroll = payroll_().filter(function (r) { return r.id !== b.getAttribute("data-del-pr"); });
+    save(); renderEmpUI(); renderPayroll();
+  }); });
+}
+function renderPayroll() {
+  var rows = payrollAgg_();
+  $("payrollBody").innerHTML = rows.length ? rows.map(function (r) {
+    return "<tr><td>" + esc(r.emp.name) + '</td><td class="num">' + r.pay.toLocaleString("ja-JP") + '</td><td class="num">' + r.after.toLocaleString("ja-JP") + '</td><td class="num">' + r.ded.toLocaleString("ja-JP") + '</td><td class="num">' + r.si.toLocaleString("ja-JP") + '</td><td class="num">' + r.wh.toLocaleString("ja-JP") + '</td><td>' + (r.spouse ? "あり" : "なし") + '</td><td class="num">' + r.dep + "</td></tr>";
+  }).join("") : '<tr><td colspan="8">給与の記録がありません。</td></tr>';
+  var tp = 0, tw = 0; rows.forEach(function (r) { tp += r.pay; tw += r.wh; });
+  $("payrollTotal").textContent = rows.length ? ("総括表の数字：対象 " + rows.length + "人／支払金額の合計 " + tp.toLocaleString("ja-JP") + "円／源泉徴収税額の合計 " + tw.toLocaleString("ja-JP") + "円") : "";
+  var sal = {}, fee = {};
+  payroll_().forEach(function (r) { var m = sal[r.month] || (sal[r.month] = { ppl: {}, wh: 0 }); m.ppl[r.empId] = 1; m.wh += r.wh || 0; });
+  sortedEntries().forEach(function (e) { if (e.kind === "expense" && (e.wh || 0) > 0) { var mo = parseInt(e.date.slice(5, 7), 10); var f = fee[mo] || (fee[mo] = { count: 0, wh: 0 }); f.count++; f.wh += e.wh; } });
+  var html = "";
+  for (var i = 1; i <= 12; i++) { var sm = sal[i] || { ppl: {}, wh: 0 }; var fm = fee[i] || { count: 0, wh: 0 };
+    html += "<tr><td>" + i + '月</td><td class="num">' + Object.keys(sm.ppl).length + '</td><td class="num">' + sm.wh.toLocaleString("ja-JP") + '</td><td class="num">' + fm.count + '</td><td class="num">' + fm.wh.toLocaleString("ja-JP") + "</td></tr>"; }
+  $("choshuBody").innerHTML = html;
+}
+function exportPayrollCSV() {
+  var rows = payrollAgg_();
+  if (!rows.length) return;
+  var lines = [["※「個人番号（マイナンバー）」欄は空欄で出力されます。各自で別途保管しているマイナンバーを照合のうえ、ご自身で入力してください"].map(csvCell).join(","),
+    ["※マイナンバーは帳簿ツールには絶対に入力しないでください"].map(csvCell).join(","),
+    ["氏名", "住所", "生年月日", "支払金額", "給与所得控除後の金額", "所得控除の額の合計額", "社会保険料等の金額", "源泉徴収税額", "控除対象配偶者", "扶養親族の数", "個人番号（マイナンバー）"].map(csvCell).join(",")];
+  var tp = 0, tw = 0;
+  rows.forEach(function (r) { tp += r.pay; tw += r.wh; lines.push([r.emp.name, r.emp.address || "", r.emp.birth || "", r.pay, r.after, r.ded, r.si, r.wh, r.spouse ? "あり" : "なし", r.dep, ""].map(csvCell).join(",")); });
+  lines.push(["総括表：対象人数", rows.length].map(csvCell).join(","));
+  lines.push(["総括表：支払金額の合計", tp].map(csvCell).join(","));
+  lines.push(["総括表：源泉徴収税額の合計", tw].map(csvCell).join(","));
+  downloadCSV("給与支払報告書_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
+}
+
 function renderPayee() {
   var el = $("payeeBody"); if (!el) return;
   var pa = payeeAgg_();
@@ -1457,7 +1605,7 @@ function tsSuffix_() {
   return "_" + d.getFullYear() + pz(d.getMonth() + 1) + pz(d.getDate()) + "-" + pz(d.getHours()) + pz(d.getMinutes());
 }
 function jsonBackupText_() {
-  return JSON.stringify({ app: "bookkeeping-tool", version: 1, exportedAt: new Date().toISOString(), store: store, payees: payeeMaster_() });
+  return JSON.stringify({ app: "bookkeeping-tool", version: 1, exportedAt: new Date().toISOString(), store: store, payees: payeeMaster_(), employees: empMaster_() });
 }
 function exportJsonBackup() {
   var blob = new Blob([jsonBackupText_()], { type: "application/json;charset=utf-8" });
@@ -1476,6 +1624,7 @@ function restoreJsonBackup(text) {
   if (!confirm("今のデータを、バックアップの内容で上書きします。よろしいですか？")) return;
   store = data.store;
   if (data.payees) payeeMasterSave_(data.payees);
+  if (data.employees) empMasterSave_(data.employees);
   save(); renderAll();
   alert("ツール用バックアップから復元しました。");
 }
@@ -1584,7 +1733,7 @@ function renderAll() {
   $("taxBizSel").value = yd.taxBiz || "5";
   var taxOn = (yd.taxMode || "exempt") !== "exempt";
   document.querySelectorAll(".taxField").forEach(function (el) { el.style.display = taxOn ? "" : "none"; });
-  renderTax();
+  renderTax(); renderEmpUI(); renderPayroll();
 }
 
 function regenFixed() {
@@ -1838,7 +1987,7 @@ function exportCsvFullSet() {
   ZIP_CAPTURE = [];
   var files;
   try {
-    exportJournalCSV(); exportLedgerCSV(); exportLogCSV(); exportFinancialCSV(); exportGuideCSV(); exportPayeeCSV();
+    exportJournalCSV(); exportLedgerCSV(); exportLogCSV(); exportFinancialCSV(); exportGuideCSV(); exportPayeeCSV(); exportPayrollCSV();
   } finally {
     files = ZIP_CAPTURE; ZIP_CAPTURE = null;
   }
@@ -2357,6 +2506,36 @@ function init() {
     master[name] = { address: $("pmAddress").value.trim(), kubun: $("pmKubun").value.trim() };
     payeeMasterSave_(master);
     renderPayee();
+  });
+  $("empAdd").addEventListener("click", function () {
+    var name = $("empName").value.trim();
+    if (!name) { alert("氏名を入れてください。"); return; }
+    var m = empMaster_(); m.push({ id: uid(), name: name, address: $("empAddr").value.trim(), birth: $("empBirth").value });
+    empMasterSave_(m); $("empName").value = ""; $("empAddr").value = ""; $("empBirth").value = "";
+    renderEmpUI(); renderPayroll();
+  });
+  $("prAdd").addEventListener("click", function () {
+    var empId = $("prEmp").value;
+    if (!empId) { alert("先に従業員を登録してください。"); return; }
+    var pay = parseInt($("prPay").value, 10) || 0;
+    if (!pay) { alert("支給額を入れてください。"); return; }
+    payroll_().push({ id: uid(), empId: empId, month: parseInt($("prMonth").value, 10) || 1, kind: $("prKind").value, pay: pay, si: parseInt($("prSi").value, 10) || 0, wh: parseInt($("prWh").value, 10) || 0 });
+    save(); renderEmpUI(); renderPayroll();
+  });
+  $("ncEmp").addEventListener("change", function () {
+    var n = (Y().nencho || {})[$("ncEmp").value] || {};
+    $("ncAfter").value = (n.after === "" || n.after == null) ? "" : n.after;
+    $("ncDed").value = n.ded || ""; $("ncTax").value = (n.finalTax === "" || n.finalTax == null) ? "" : n.finalTax;
+    $("ncSpouse").value = n.spouse ? "1" : "0"; $("ncDep").value = n.dep || "";
+    $("ncPrevPay").value = n.prevPay || ""; $("ncPrevSi").value = n.prevSi || ""; $("ncPrevWh").value = n.prevWh || "";
+  });
+  $("ncSave").addEventListener("click", function () {
+    var empId = $("ncEmp").value;
+    if (!empId) { alert("先に従業員を登録してください。"); return; }
+    function numOf(id) { var v = $(id).value; return v === "" ? "" : (parseInt(v, 10) || 0); }
+    nencho_()[empId] = { after: numOf("ncAfter"), ded: parseInt($("ncDed").value, 10) || 0, finalTax: numOf("ncTax"), spouse: $("ncSpouse").value === "1" ? 1 : 0, dep: parseInt($("ncDep").value, 10) || 0, prevPay: parseInt($("ncPrevPay").value, 10) || 0, prevSi: parseInt($("ncPrevSi").value, 10) || 0, prevWh: parseInt($("ncPrevWh").value, 10) || 0 };
+    save(); renderPayroll();
+    alert("年末調整メモを保存しました。");
   });
 function exportPayeeCSV() {
     var pa = payeeAgg_();
