@@ -757,9 +757,6 @@ gtag('config', 'G-QQ4435VBMK');
       <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSV（給与や源泉徴収の記録がある年は、給与支払報告書・所得税徴収高計算書・法定調書合計表も加わります）と、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
       <button class="btn" id="exportCsvSet">完全バックアップを書き出す</button>
       <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。</p>
-      <h3>帳簿保存用CSVを読み込む（復元）</h3>
-      <input type="file" id="restoreFile" accept=".csv,text/csv">
-      <p class="note">読み込んだ内容は、現在の対象年に追加されます。期首残高の行が含まれている場合は、期首残高として取り込みます。復元した収入・支出は「詳細入力」として取り込まれるため、源泉徴収の照合や支払先の集計は元に戻りません。確実な復元には、ツール用バックアップ（JSON）を使ってください。</p>
     </div>
 
     <div class="card">
@@ -2424,32 +2421,6 @@ function execImport() {
   if (n > 0) { touch(); renderAll(); }
   alert(n + "件を取り込みました。");
 }
-function restoreJournal(text) {
-  var rows = parseCSV(text);
-  if (!rows.length) { alert("CSVが読み取れませんでした。"); return; }
-  var start = 0;
-  if (rows[0][0] && rows[0][0].indexOf("日付") >= 0) start = 1;
-  var yd = Y();
-  var added = 0, openingAdded = 0, capSum = 0;
-  for (var i = start; i < rows.length; i++) {
-    var r = rows[i];
-    if (r.length < 4) continue;
-    var date = normalizeDate(r[0]);
-    var amount = parseAmount(r[3]);
-    if (!date || isNaN(amount)) continue;
-    var debit = (r[1] || "").trim(), credit = (r[2] || "").trim(), memo = (r[4] || "").trim();
-    if (memo === "期首残高" && credit === "元入金" && (debit === "現金" || debit === "普通預金")) {
-      if (debit === "現金") yd.opening.cash += amount; else yd.opening.bank += amount;
-      capSum += amount; openingAdded++;
-      continue;
-    }
-    regEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "manual", debit: debit, credit: credit, amount: amount, memo: memo, source: "restore" });
-    added++;
-  }
-  if (capSum > 0) yd.opening.capital += capSum;
-  if (added + openingAdded > 0) { touch(); renderAll(); }
-  alert("復元しました（" + added + "件を追加" + (openingAdded ? "、期首残高" + openingAdded + "件" : "") + "）。");
-}
 
 function fillSelect(sel, names) {
   sel.innerHTML = "";
@@ -2751,14 +2722,6 @@ function exportPayeeCSV() {
     save(); renderAll();
   });
   $("exportCsvSet").addEventListener("click", exportCsvFullSet);
-  $("restoreFile").addEventListener("change", function () {
-    var f = $("restoreFile").files[0];
-    if (!f) return;
-    var reader = new FileReader();
-    reader.onload = function () { restoreJournal(String(reader.result)); };
-    reader.readAsText(f, "UTF-8");
-    $("restoreFile").value = "";
-  });
   $("importFile").addEventListener("change", function () {
     var f = $("importFile").files[0];
     if (!f) return;
