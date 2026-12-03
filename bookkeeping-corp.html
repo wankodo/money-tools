@@ -224,7 +224,7 @@ gtag('config', 'G-QQ4435VBMK');
         </select>
       </div>
     </div>
-    <p class="note">決算月について：このツールの減価償却の月割計算は暦年（1月〜12月）基準です。12月決算以外の法人では、事業年度を基準にした月割計算と初年度の償却額が異なる場合があります（少額特例の上限300万円の判定は事業年度基準です）。</p>
+    <p class="note">決算月について：減価償却は、この決算月をもとに事業年度で計算し、各年の帳簿（暦年）には月割りで按分して計上します（少額特例の上限300万円の判定も事業年度基準です）。</p>
     <p class="note" id="typeNote"></p>
   </div>
 
@@ -491,7 +491,7 @@ gtag('config', 'G-QQ4435VBMK');
         </table>
       </div>
       <p class="note" id="assetNote"></p>
-      <p class="note">※この台帳の償却費（月割計算）は暦年（1月〜12月）基準で計算しています。決算月が12月以外の法人では、事業年度を基準にした月割計算と初年度の償却額が異なる場合があります。</p>
+      <p class="note">※この台帳の償却費は、決算月をもとに事業年度で計算し、各年の帳簿（暦年）へ月割りで按分した金額です。</p>
       <h3>資産の売却・除却</h3>
       <p class="note">資産を売った・捨てたときは、ここで処分を登録してください。除却は、残りの簿価を「固定資産除却損」として経費にします。売却の損益（固定資産売却益・固定資産売却損）も損益計算書に入ります。処分した年の償却費は計上せず、前年末の簿価で計算します。</p>
       <div class="frow3">
@@ -1914,6 +1914,7 @@ function taxAgg_() {
   // 資産の売却：売却した年の分だけ、売却代金のうち事業で使う分を、その資産の消費税区分で課税売上に入れる。
   // 除却は課税売上ではないので入れない。売却の仕訳は kind:"manual" で作られ、上の entries ループでは売上として数えないため、ここで入れても二重計上にはならない
   var saleAdd = false;
+  var saleSales = { "10": 0, "8": 0 };
   (store.assets || []).forEach(function (a) {
     if (!a.disposed || a.disposed.type !== "sale") return;
     if (parseInt(a.disposed.date.slice(0, 4), 10) !== cyTax) return;
@@ -1923,7 +1924,9 @@ function taxAgg_() {
     if (t !== "10" && t !== "8") return;
     if (yd.taxRegDate && a.disposed.date < yd.taxRegDate) return;
     saleAdd = true; // この年に課税売上へ加算される売却がある（renderTax の簡易課税の注意書きの表示判定に使う）
-    sales[t] += Math.round((a.disposed.price || 0) * (a.ratio == null ? 100 : a.ratio) / 100);
+    var saleAmt = Math.round((a.disposed.price || 0) * (a.ratio == null ? 100 : a.ratio) / 100);
+    saleSales[t] += saleAmt;
+    sales[t] += saleAmt;
   });
   // 課税標準額：税率区分ごとに税抜換算（1円未満切捨て）し、区分ごとに千円未満を切り捨てて合算する（申告書・付表の作り）
   function taxBase_(incl, rate) {
@@ -1933,14 +1936,25 @@ function taxAgg_() {
   var std10 = taxBase_(sales["10"], 10), std8 = taxBase_(sales["8"], 8);
   var standard = std10 + std8;
   // 国税の消費税額：標準額×7.8%（軽減税率分は×6.24%）
-  var sTax = Math.floor(std10 * 0.078) + Math.floor(std8 * 0.0624);
+  var sTax10 = Math.floor(std10 * 0.078), sTax8 = Math.floor(std8 * 0.0624);
+  var sTax = sTax10 + sTax8;
+  function saleTaxShare_(inclTotal, inclSale, rate, taxPart) {
+    if (inclSale <= 0 || inclTotal <= 0 || taxPart <= 0) return 0;
+    var exTotal = Math.floor(inclTotal * 100 / (100 + rate));
+    var exSale = Math.floor(inclSale * 100 / (100 + rate));
+    if (exTotal <= 0) return 0;
+    return Math.floor(taxPart * exSale / exTotal);
+  }
+  var sTaxSale = saleTaxShare_(sales["10"], saleSales["10"], 10, sTax10) + saleTaxShare_(sales["8"], saleSales["8"], 8, sTax8);
+  var sTaxNormal = sTax - sTaxSale;
   // 控除対象仕入税額（原則課税）：課税仕入（税込）から国税分だけを割り戻す
   var pTax = Math.floor(purch["10"] * 7.8 / 110) + Math.floor(purch["8"] * 6.24 / 108);
   var mode = taxMode_();
   var credit = 0;
   if (mode === "general") credit = pTax;
-  else if (mode === "simple") credit = Math.floor(sTax * SIMPLE_RATES[yd.taxBiz || "5"] / 10);
+  else if (mode === "simple") credit = saleAdd ? Math.floor(sTaxNormal * SIMPLE_RATES[yd.taxBiz || "5"] / 10) + Math.floor(sTaxSale * 6 / 10) : Math.floor(sTax * SIMPLE_RATES[yd.taxBiz || "5"] / 10);
   else if (mode === "niwari") credit = Math.floor(sTax * 8 / 10);
+  var creditSale = (mode === "simple" && saleAdd) ? Math.floor(sTaxSale * 6 / 10) : 0;
   var payRaw = sTax - credit;
   var payNational, payLocal, payTotal;
   if (payRaw >= 0) {
@@ -1953,7 +1967,7 @@ function taxAgg_() {
     payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78 / 100) * 100;
     payTotal = payNational + payLocal;
   }
-  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd };
+  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd, saleSales: saleSales, sTaxSale: sTaxSale, creditSale: creditSale };
 }
 function renderTax() {
   var card = $("taxCard");
@@ -1974,6 +1988,12 @@ function renderTax() {
   h += row("控除対象仕入税額（国税分）", ta.pTax);
   h += '<tr><td>計算方式</td><td class="num">' + modeName + "</td></tr>";
   h += row("控除税額", ta.credit);
+  if (mode === "simple" && ta.saleAdd) {
+    if (ta.saleSales["10"] > 0) h += row("　うち固定資産の売却分（10%・税込）", ta.saleSales["10"]);
+    if (ta.saleSales["8"] > 0) h += row("　うち固定資産の売却分（8%・税込）", ta.saleSales["8"]);
+    h += row("　売却分に係る消費税額（国税分）", ta.sTaxSale);
+    h += row("　売却分の控除税額（第四種事業・みなし仕入率60%）", ta.creditSale);
+  }
   if (ta.payNational >= 0) {
     h += row("差引税額（国税・100円未満切捨て）", ta.payNational);
     h += row("地方消費税（譲渡割額）", ta.payLocal);
@@ -1984,7 +2004,7 @@ function renderTax() {
     h += row("還付見込み額の合計", -ta.payTotal);
   }
   if (mode === "niwari" && parseInt(store.currentYear, 10) >= 2027) h += '<tr><td colspan="2" class="note">2割特例は、令和8年9月30日を含む課税期間までが対象です。この事業年度の計算には使えない可能性があります。</td></tr>';
-  if (mode === "simple" && ta.saleAdd) h += '<tr><td colspan="2" class="note">簡易課税では、事業用資産の売却は第四種事業（みなし仕入率60%）として計算するのが原則ですが、このツールでは売却分も現在の事業区分のみなし仕入率で計算しています。資産を売却した年の申告では、税務署や税理士に確認してください。</td></tr>';
+  if (mode === "simple" && ta.saleAdd) h += '<tr><td colspan="2" class="note">簡易課税の計算では、事業用資産の売却分を通常の売上と分離し、第四種事業（みなし仕入率60%）で計算しています。売却分に係る消費税額は、税率区分（10%／8%）ごとに、消費税額を税抜換算した課税売上の金額比で按分したものです（按分の端数は通常分に寄せています）。課税標準額の千円未満切捨ては、売却分と通常分を合わせた税率区分ごとの合計に対して行っています。</td></tr>';
   $("taxBody").innerHTML = h;
 }
 
@@ -2065,9 +2085,9 @@ function teiritsuRates(years) {
   if (i < 0 || i >= TEIRITSU_K.length) return null;
   return { r: Math.round(2000 / years) / 1000, k: TEIRITSU_K[i], g: TEIRITSU_G[i] };
 }
-function depScheduleTeiritsu(a, ay, am) {
+function depScheduleTeiritsu(a, ay, m1) {
   var t = teiritsuRates(a.years);
-  if (!t) return depScheduleTeigaku(a, ay, am);
+  if (!t) return depScheduleTeigaku(a, ay, m1);
   var out = [];
   var guarantee = a.price * t.g;
   var bal = a.price;
@@ -2087,7 +2107,7 @@ function depScheduleTeiritsu(a, ay, am) {
       dep = Math.min(revisedAmt, bal - 1);
       rateUsed = t.k;
     } else {
-      dep = y === ay ? Math.floor(adj * (13 - am) / 12) : adj;
+      dep = y === ay ? Math.floor(adj * m1 / 12) : adj;
       dep = Math.min(dep, bal - 1);
       rateUsed = t.r;
     }
@@ -2098,13 +2118,13 @@ function depScheduleTeiritsu(a, ay, am) {
   }
   return out;
 }
-function depScheduleTeigaku(a, ay, am) {
+function depScheduleTeigaku(a, ay, m1) {
   var out = [];
   var rate = depRate(a.years);
   var bal = a.price;
   var y = ay;
   while (bal > 1 && y <= ay + a.years + 2) {
-    var months = y === ay ? 13 - am : 12;
+    var months = y === ay ? m1 : 12;
     var baseD = Math.floor(a.price * rate * months / 12);
     var d = Math.min(baseD, bal - 1);
     if (d <= 0) d = bal - 1;
@@ -2113,6 +2133,43 @@ function depScheduleTeigaku(a, ay, am) {
     y++;
   }
   return out;
+}
+// 事業年度ベースで償却予定を作り、各事業年度の償却額を、その事業年度に含まれる暦年へ月割りで按分して返す。
+// 帳簿の年バケット・仕訳・貸借は暦年のままなので、按分した暦年の行を従来どおりの形（year/dep/balance）で返す。
+// 按分は「期首側の暦年分を切り捨て、残りを期末側の暦年に寄せる」ため、事業年度ごとの合計は元の償却額と一致する。
+// 12月決算では事業年度＝暦年になるため、従来の暦年計算と完全に同じ行が返る。
+function depScheduleFiscalCal_(a) {
+  var start = (parseInt(store.fiscalMonth || 12, 10) % 12) + 1; // 期首の月
+  var am = parseInt(a.acqDate.slice(5, 7), 10);
+  var fy = fiscalYearKey_(a.acqDate);
+  var firstMonths = 12 - ((am - start + 12) % 12); // 取得した事業年度に償却できる月数
+  var fyRows = a.method === "teiritsu" ? depScheduleTeiritsu(a, fy, firstMonths) : depScheduleTeigaku(a, fy, firstMonths);
+  var map = {};
+  fyRows.forEach(function (s, i) {
+    var totalMonths, firstCalMonths;
+    if (i === 0) {
+      totalMonths = firstMonths;
+      firstCalMonths = am >= start ? 13 - am : 0; // 取得した事業年度のうち、期首側の暦年に属する月数
+    } else {
+      totalMonths = 12;
+      firstCalMonths = 13 - start;
+    }
+    var d1 = totalMonths > 0 ? Math.floor(s.dep * firstCalMonths / totalMonths) : 0;
+    addCalPortion_(map, s.year, d1, s);
+    addCalPortion_(map, s.year + 1, s.dep - d1, s);
+  });
+  var years = Object.keys(map).map(function (k) { return parseInt(k, 10); }).sort(function (x, y) { return x - y; });
+  var bal = a.price;
+  return years.map(function (y) {
+    bal -= map[y].dep;
+    return { year: y, dep: map[y].dep, balance: bal, rate: map[y].rate, revised: map[y].revised };
+  });
+}
+function addCalPortion_(map, cy, d, s) {
+  if (d <= 0) return;
+  var m = map[cy] || (map[cy] = { dep: 0, rate: s.rate, revised: !!s.revised, best: 0 });
+  m.dep += d;
+  if (d > m.best) { m.best = d; m.rate = s.rate; m.revised = !!s.revised; }
 }
 function depScheduleFull_(a) {
   var out = [];
@@ -2130,7 +2187,7 @@ function depScheduleFull_(a) {
       out.push({ year: ay + i, dep: d2, balance: bal2 });
     }
   } else {
-    var rows = a.method === "teiritsu" ? depScheduleTeiritsu(a, ay, am) : depScheduleTeigaku(a, ay, am);
+    var rows = depScheduleFiscalCal_(a);
     rows.forEach(function (s) { out.push(s); });
   }
   out.forEach(function (s) {
@@ -2546,6 +2603,7 @@ function guideRows() {
     rows.push(["課税標準額", ta.standard, "消費税申告書 第一表『課税標準額』欄へ（税率区分ごとに千円未満切り捨て済み）"]);
     rows.push(["消費税額（国税分）", ta.sTax, "消費税申告書 第一表『消費税額』欄へ（課税標準額×7.8%・軽減税率分は×6.24%で計算した国税分）"]);
     rows.push(["控除税額", ta.credit, "消費税申告書 第一表の控除税額の欄へ（計算方式により求めた額）"]);
+    if (taxMode_() === "simple" && ta.saleAdd) rows.push(["うち固定資産売却分の控除税額（第四種事業・みなし仕入率60%）", ta.creditSale, "簡易課税では事業用資産の売却は第四種事業として計算します。この金額は上の控除税額に含まれています"]);
     if (ta.payNational >= 0) {
       rows.push(["差引税額（消費税・国税）", ta.payNational, "消費税申告書 第一表『差引税額』欄へ"]);
       rows.push(["地方消費税の譲渡割額", ta.payLocal, "消費税申告書 第一表『地方消費税の譲渡割額』欄へ"]);
