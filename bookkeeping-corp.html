@@ -1442,6 +1442,15 @@ function renderAssets() {
       '<td class="num">' + (a.disposed ? "―" : fmt(bal)) + "</td>" +
       '<td><button class="btn btn-del btn-sm" data-as-del="' + a.id + '">削除</button>' +
       (!a.disposed && a.treat === "small" && et === "normal" && a.price < 200000 ? ' <button class="btn btn-ghost btn-sm" data-as-lump="' + a.id + '">一括償却に変更</button>' : "") + "</td></tr>";
+    // 決算月が12月以外の法人では、決算書の償却費を事業年度ベースで追えるよう、按分前の事業年度別の行を併記する（12月決算では事業年度＝暦年で金額が一致するため出さない）
+    if (parseInt(store.fiscalMonth || 12, 10) !== 12) {
+      var fyRowsA = depFyRows_(a);
+      if (fyRowsA.length) {
+        html += '<tr><td colspan="9" class="note">事業年度別の償却費（按分前）：' + fyRowsA.map(function (s) {
+          return "FY" + s.year + " " + fmt(s.dep) + (a.ratio < 100 ? "（経費 " + fmt(s.biz) + "）" : "") + "（残 " + fmt(s.balance) + "）";
+        }).join("／") + "</td></tr>";
+      }
+    }
   });
   if (!(store.assets || []).length) html = '<tr><td colspan="9" class="note">固定資産はまだ登録されていません。</td></tr>';
   $("assetBody").innerHTML = html;
@@ -2005,6 +2014,7 @@ function renderTax() {
     h += row("還付見込み額の合計", -ta.payTotal);
   }
   if (mode === "niwari" && parseInt(store.currentYear, 10) >= 2027) h += '<tr><td colspan="2" class="note">2割特例は、令和8年9月30日を含む課税期間までが対象です。この事業年度の計算には使えない可能性があります。</td></tr>';
+  if (mode === "niwari" && parseInt(store.currentYear, 10) >= 2027 && parseInt(store.fiscalMonth || 12, 10) !== 12) h += '<tr><td colspan="2" class="note">2割特例の対象は「令和8年9月30日を含む課税期間」までです。決算月が12月以外の法人では、暦年の帳簿と課税期間（事業年度）がずれるため、この警告は目安です。2027年の欄でも、事業年度のはじめの数か月分は対象期間に含まれる場合があります。</td></tr>';
   if (mode === "simple" && ta.saleAdd) h += '<tr><td colspan="2" class="note">簡易課税の計算では、事業用資産の売却分を通常の売上と分離し、第四種事業（みなし仕入率60%）で計算しています。売却分に係る消費税額は、税率区分（10%／8%）ごとに、消費税額を税抜換算した課税売上の金額比で按分したものです（按分の端数は通常分に寄せています）。課税標準額の千円未満切捨ては、売却分と通常分を合わせた税率区分ごとの合計に対して行っています。</td></tr>';
   $("taxBody").innerHTML = h;
 }
@@ -2139,15 +2149,43 @@ function depScheduleTeigaku(a, ay, m1) {
 // 帳簿の年バケット・仕訳・貸借は暦年のままなので、按分した暦年の行を従来どおりの形（year/dep/balance）で返す。
 // 按分は「期首側の暦年分を切り捨て、残りを期末側の暦年に寄せる」ため、事業年度ごとの合計は元の償却額と一致する。
 // 12月決算では事業年度＝暦年になるため、従来の暦年計算と完全に同じ行が返る。
-function depScheduleFiscalCal_(a, fyCut) {
+// 通常償却の事業年度ベースの償却予定（暦年へ按分する前の FY 行）と、取得した事業年度に償却できる月数を返す。
+// fyCut（処分が属する事業年度）が渡された場合は、その事業年度以降の償却を落とす（処分年の判定を事業年度基準にする）
+function normalFyRows_(a, fyCut) {
   var start = (parseInt(store.fiscalMonth || 12, 10) % 12) + 1; // 期首の月
   var am = parseInt(a.acqDate.slice(5, 7), 10);
   var fy = fiscalYearKey_(a.acqDate);
   var firstMonths = 12 - ((am - start + 12) % 12); // 取得した事業年度に償却できる月数
   var fyRows = a.method === "teiritsu" ? depScheduleTeiritsu(a, fy, firstMonths) : depScheduleTeigaku(a, fy, firstMonths);
-  // fyCut（処分が属する事業年度）が渡された場合は、その事業年度以降の償却を落とす（処分年の判定を事業年度基準にする）
   if (fyCut != null) fyRows = fyRows.filter(function (s) { return s.year < fyCut; });
-  return splitFyRowsToCal_(fyRows, firstMonths, am >= start ? 13 - am : 0, a.price);
+  return { rows: fyRows, firstMonths: firstMonths };
+}
+function depScheduleFiscalCal_(a, fyCut) {
+  var start = (parseInt(store.fiscalMonth || 12, 10) % 12) + 1; // 期首の月
+  var am = parseInt(a.acqDate.slice(5, 7), 10);
+  var nf = normalFyRows_(a, fyCut);
+  return splitFyRowsToCal_(nf.rows, nf.firstMonths, am >= start ? 13 - am : 0, a.price);
+}
+// 事業年度ベースの償却予定（暦年へ按分する前の FY 行）を返す。台帳の事業年度別表示・転記ガイド・決算書CSVの事業年度ベース表示で使う。
+// 処分の扱いは depSchedule と同じにする（処分が属する事業年度以降は落とす。一括償却の除却は打ち切らない）
+function depFyRows_(a) {
+  var treat = effTreat_(a);
+  var fyCut = null;
+  if (a.disposed && !(treat === "lump" && a.disposed.type === "scrap")) fyCut = fiscalYearKey_(a.disposed.date);
+  var rows;
+  if (treat === "small") {
+    var fy0 = fiscalYearKey_(a.acqDate);
+    rows = (fyCut == null || fy0 < fyCut) ? [{ year: fy0, dep: a.price, balance: 0 }] : [];
+  } else if (treat === "lump") {
+    rows = lumpFyRows_(a, fyCut);
+  } else {
+    rows = normalFyRows_(a, fyCut).rows;
+  }
+  var ratio = a.ratio == null ? 100 : a.ratio;
+  return rows.map(function (s) {
+    var biz = Math.round(s.dep * ratio / 100);
+    return { year: s.year, dep: s.dep, balance: s.balance, rate: s.rate, revised: !!s.revised, biz: biz, priv: s.dep - biz };
+  });
 }
 // 事業年度ベースの償却予定（fyRows）を、暦年の行に月割りで按分して返す共通処理。
 // firstTotalMonths／firstCalMonths0 は先頭の事業年度の月数（全体／そのうち期首側の暦年に属する月数）。
@@ -2660,6 +2698,17 @@ function guideRows() {
       (etG === "lump" ? "一括償却（3年均等）" : etG === "small" ? "少額減価償却資産の特例（即時償却）" : "耐用年数 " + a.years + "年・" + (a.method === "teiritsu" ? "定率法" : "定額法") + "・" + (cur.revised ? "改定償却率 " : "償却率 ") + (cur.rate != null ? cur.rate : depRate(a.years)).toFixed(3)) +
       "／本年分の償却費 " + cur.dep.toLocaleString("ja-JP") + "円／必要経費算入額 " + cur.biz.toLocaleString("ja-JP") + "円／未償却残高 " + cur.balance.toLocaleString("ja-JP") + "円";
     rows.push([a.name + "（減価償却費の計算）", cur.biz, dest]);
+    // 決算月が12月以外の法人では、決算書の償却費を事業年度ベースで転記できるよう、事業年度分（FYキーは対象年と同じ）の行も併記する（12月決算では暦年と一致するため出さない）
+    if (parseInt(store.fiscalMonth || 12, 10) !== 12) {
+      var fyRowG = null;
+      depFyRows_(a).forEach(function (s) { if (s.year === cyGuide) fyRowG = s; });
+      if (fyRowG) {
+        var destFy = (isDouble() ? "決算書3ページ目" : "収支内訳書2ページ目") + "『減価償却費の計算』欄へ（事業年度FY" + cyGuide + "分）：取得年月 " + a.acqDate.slice(0, 4) + "年" + parseInt(a.acqDate.slice(5, 7), 10) + "月／取得価額 " + a.price.toLocaleString("ja-JP") + "円／" +
+          (etG === "lump" ? "一括償却（3年均等）" : etG === "small" ? "少額減価償却資産の特例（即時償却）" : "耐用年数 " + a.years + "年・" + (a.method === "teiritsu" ? "定率法" : "定額法") + "・" + (fyRowG.revised ? "改定償却率 " : "償却率 ") + (fyRowG.rate != null ? fyRowG.rate : depRate(a.years)).toFixed(3)) +
+          "／本年分の償却費 " + fyRowG.dep.toLocaleString("ja-JP") + "円／必要経費算入額 " + fyRowG.biz.toLocaleString("ja-JP") + "円／未償却残高 " + fyRowG.balance.toLocaleString("ja-JP") + "円 ※この行は事業年度ベースの金額です。暦年の帳簿の仕訳額とは年ごとの配分が異なります（資産ごとの償却総額は一致します）";
+        rows.push([a.name + "（減価償却費の計算・事業年度FY" + cyGuide + "分）", fyRowG.biz, destFy]);
+      }
+    }
   });
   return rows;
 }
@@ -2704,6 +2753,24 @@ function exportFinancialCSV() {
     lRow("繰越利益剰余金", yd.opening.retained);
     lRow("当期純利益", ag.profit);
     row("負債・資本合計", lT);
+  }
+  // 決算月が12月以外の法人では、決算書の償却費を事業年度ベースで追えるよう、参考として事業年度分（FYキーは対象年と同じ）の内訳を併記する（12月決算では暦年と一致するため出さない）
+  if (parseInt(store.fiscalMonth || 12, 10) !== 12) {
+    var fyKeyF = parseInt(store.currentYear, 10);
+    var fyLinesF = [], fyTotalF = 0;
+    (store.assets || []).forEach(function (a) {
+      depFyRows_(a).forEach(function (s) {
+        if (s.year === fyKeyF) { fyLinesF.push([a.name, s.biz]); fyTotalF += s.biz; }
+      });
+    });
+    if (fyLinesF.length) {
+      lines.push([]);
+      lines.push(["【参考：事業年度ベースの減価償却費】"].map(csvCell).join(","));
+      lines.push(["※事業年度ベースの金額です。上の損益計算書の減価償却費（暦年の帳簿の仕訳額）とは年ごとの配分が異なります（資産ごとの償却総額は一致します）"].map(csvCell).join(","));
+      lines.push(["項目", "金額"].map(csvCell).join(","));
+      fyLinesF.forEach(function (r) { row(r[0], r[1]); });
+      row("減価償却費（事業年度FY" + fyKeyF + "分）合計", fyTotalF);
+    }
   }
   downloadCSV("決算書_" + y + "年.csv", lines.join("\r\n") + "\r\n");
 }
@@ -3161,7 +3228,7 @@ function exportPayeeCSV() {
     yd.taxRegDate = $("taxRegDate").value || "";
     yd.taxBiz = $("taxBizSel").value;
     touch(); renderAll();
-    if (yd.taxMode === "niwari" && parseInt(store.currentYear, 10) >= 2027) { alert("注意：2割特例は、令和8年9月30日を含む課税期間までが対象です。この事業年度には適用できない可能性があります。"); return; }
+    if (yd.taxMode === "niwari" && parseInt(store.currentYear, 10) >= 2027) { alert("注意：2割特例は、令和8年9月30日を含む課税期間までが対象です。この事業年度には適用できない可能性があります。" + (parseInt(store.fiscalMonth || 12, 10) !== 12 ? "\n決算月が12月以外の法人では、暦年の帳簿と課税期間（事業年度）がずれるため、この警告は目安です。2027年の欄でも、事業年度のはじめの数か月分は対象期間に含まれる場合があります。" : "")); return; }
     alert("消費税の設定を保存しました。");
   });
   $("inAccount").addEventListener("change", function () { var v = $("inAccount").value; $("inTax").value = v === "__ar" ? "out" : taxDefaultFor("income", v); });
