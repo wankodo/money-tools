@@ -35,6 +35,10 @@ header p{margin:6px 0 0;font-size:13px;color:#cfd9e4}
 .wrap{max-width:980px;margin:0 auto;padding:0 12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0;box-shadow:0 1px 3px rgba(18,40,63,.06)}
 .card h2{margin:0 0 10px;font-size:17px;color:var(--navy);border-left:5px solid var(--amber);padding-left:9px}
+.card.fold h2{cursor:pointer;user-select:none;-webkit-user-select:none}
+.card.fold h2::after{content:"＋";float:right;color:var(--mut);font-size:15px}
+.card.fold.open h2::after{content:"－"}
+.card.fold:not(.open)>:not(h2){display:none}
 .card h3{margin:14px 0 8px;font-size:15px;color:var(--navy)}
 .note{font-size:12.5px;color:var(--mut)}
 .warn{background:var(--soft);border:1px solid #ecd27a;border-radius:8px;padding:10px 12px;font-size:13px;margin:10px 0}
@@ -235,7 +239,7 @@ gtag('config', 'G-QQ4435VBMK');
 
   <div class="tabpage on" id="tab-input">
     <div class="topgrid">
-      <div class="card">
+      <div class="card fold" data-fold="income">
         <h2>収入の窓</h2>
         <label class="flabel" for="inDate">日付</label>
         <input type="date" id="inDate">
@@ -263,7 +267,7 @@ gtag('config', 'G-QQ4435VBMK');
         <button class="btn" id="inAdd">収入を追加</button>
       </div>
 
-      <div class="card">
+      <div class="card fold" data-fold="expense">
         <h2>支出の窓</h2>
         <label class="flabel" for="exDate">日付</label>
         <input type="date" id="exDate">
@@ -291,7 +295,7 @@ gtag('config', 'G-QQ4435VBMK');
       </div>
     </div>
 
-    <div class="card">
+    <div class="card fold" data-fold="fixed">
       <h2>固定費の窓</h2>
       <p class="note">家賃や定額の通信費など、毎月決まって出ていくものを1回登録すると、対象の年の毎月に支出の下書きが自動で立ちます。</p>
       <div class="frow3">
@@ -377,7 +381,7 @@ gtag('config', 'G-QQ4435VBMK');
       </details>
     </div>
 
-    <div class="card">
+    <div class="card fold" data-fold="asset">
       <h2>固定資産の窓（減価償却）</h2>
       <p class="note">パソコンや車、撮影機材など10万円以上の買い物は、買った年に全部を経費にはできず、何年かに分けて経費にします（減価償却）。ここで登録すると、買った記録と毎年の償却が自動で帳簿に入ります。<strong>固定資産として登録した買い物は、支出の窓から二重に入力しないでください。</strong></p>
       <div class="frow">
@@ -1559,6 +1563,18 @@ function init() {
       Array.prototype.forEach.call(document.querySelectorAll(".tabpage"), function (x) { x.classList.remove("on"); });
       b.classList.add("on");
       $("tab-" + b.getAttribute("data-tab")).classList.add("on");
+    });
+  });
+  // 窓カードの折りたたみ（初期状態は全部畳む。開閉状態は端末に記憶）
+  var foldState = {};
+  try { foldState = JSON.parse(localStorage.getItem("bk_fold_v1") || "{}"); } catch (e) { foldState = {}; }
+  Array.prototype.forEach.call(document.querySelectorAll(".card.fold"), function (card) {
+    var key = card.getAttribute("data-fold");
+    if (foldState[key]) card.classList.add("open");
+    card.querySelector("h2").addEventListener("click", function () {
+      card.classList.toggle("open");
+      foldState[key] = card.classList.contains("open");
+      try { localStorage.setItem("bk_fold_v1", JSON.stringify(foldState)); } catch (e) {}
     });
   });
   $("inAdd").addEventListener("click", function () {
