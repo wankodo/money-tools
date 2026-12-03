@@ -199,6 +199,7 @@ gtag('config', 'G-QQ4435VBMK');
   <div class="wrap">
     <h1>帳簿ツール <span class="accent">（法人用・法人税申告補助）</span></h1>
     <p>入ってきたお金と、出ていくお金を、レシートを見ながら入れるだけ。帳簿と、申告書への転記ガイドができます。</p>
+    <p>このツールは税込経理用です。消費税の申告には対応していません。</p>
   </div>
 </header>
 
@@ -619,10 +620,16 @@ gtag('config', 'G-QQ4435VBMK');
       <p id="unsavedInfo"></p>
       <button class="btn" id="exportJournal">帳簿保存用CSVを書き出す</button>
       <button class="btn btn-navy" id="exportGuide">転記ガイド付きCSVを書き出す</button>
-      <p class="note">帳簿保存用CSVは、帳簿データそのものです。バックアップとして保管し、下の「読み込む（復元）」から続きを再開できます。転記ガイド付きCSVは、スプレッドシートで開いて見ながら、法人税申告書等作成コーナーの画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
+      <p class="note">帳簿保存用CSVは、仕訳だけのデータです。バックアップとして保管し、下の「読み込む（復元）」から続きを再開できます。ただし、票の登録・固定資産の台帳・固定費の型は含まれません。全部のバックアップには、下の完全バックアップを使ってください。転記ガイド付きCSVは、スプレッドシートで開いて見ながら、法人税申告書等作成コーナーの画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
       <h3>帳簿保存用CSVを読み込む（復元）</h3>
       <input type="file" id="restoreFile" accept=".csv,text/csv">
-      <p class="note">読み込んだ内容は、現在の対象年に追加されます。期首残高の行が含まれている場合は、期首残高として取り込みます。</p>
+      <p class="note">読み込んだ内容は、現在の対象年に追加されます。期首残高の行が含まれている場合は、期首残高として取り込みます。復元した収入・支出は「詳細入力」として取り込まれるため、源泉徴収の照合や支払先の集計は元に戻りません。</p>
+      <h3>完全バックアップ（JSON）</h3>
+      <p class="note">票の登録・固定資産の台帳・固定費・支払先の情報を含む、全部の年・全部のデータを1つのファイルに書き出します。端末を変えるときや、確実なバックアップにはこちらを使ってください。</p>
+      <button class="btn" id="exportJson">完全バックアップを書き出す</button>
+      <h3>完全バックアップを読み込む（復元）</h3>
+      <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。</p>
+      <input type="file" id="restoreJsonFile" accept=".json,application/json">
     </div>
 
     <div class="card">
@@ -688,7 +695,45 @@ gtag('config', 'G-QQ4435VBMK');
           <input type="number" id="opCapital" min="0" step="1">
         </div>
       </div>
-      <button class="btn" id="opSave">期首残高を保存</button>
+      <div class="frow3">
+        <div>
+          <label class="flabel" for="opRetained">繰越利益剰余金</label>
+          <input type="number" id="opRetained" min="0" step="1">
+        </div>
+        <div>
+          <label class="flabel" for="opAr">売掛金</label>
+          <input type="number" id="opAr" min="0" step="1">
+        </div>
+        <div>
+          <label class="flabel" for="opAp">買掛金</label>
+          <input type="number" id="opAp" min="0" step="1">
+        </div>
+      </div>
+      <div class="frow3">
+        <div>
+          <label class="flabel" for="opAccrued">未払金</label>
+          <input type="number" id="opAccrued" min="0" step="1">
+        </div>
+        <div>
+          <label class="flabel" for="opAz">預り金</label>
+          <input type="number" id="opAz" min="0" step="1">
+        </div>
+        <div>
+          <label class="flabel" for="opOwnerD">役員貸付金</label>
+          <input type="number" id="opOwnerD" min="0" step="1">
+        </div>
+      </div>
+      <div class="frow3">
+        <div>
+          <label class="flabel" for="opOwnerC">役員借入金</label>
+          <input type="number" id="opOwnerC" min="0" step="1">
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="opSave">期首残高を保存</button>
+        <button class="btn" id="carryBtn">前年の期末残高を繰り越す</button>
+      </div>
+      <p class="note">「前年の期末残高を繰り越す」を押すと、前年のデータから期末残高を計算して、今年の期首残高にセットします。利益は繰越利益剰余金に加わり、役員貸付金・役員借入金は残高のまま繰り越します。</p>
     </div>
     <div class="card">
       <h2>データについて</h2>
@@ -780,7 +825,7 @@ var IMPORT_PRESETS = [
 ];
 
 function freshYear() {
-  return { type: "blue65", opening: { cash: 0, bank: 0, capital: 0 }, entries: [], fixed: [], slips: [], loan: null, lastExport: null, dirty: false, seq: 0 };
+  return { type: "blue65", opening: { cash: 0, bank: 0, capital: 0, ar: 0, ap: 0, accrued: 0, az: 0, ownerD: 0, ownerC: 0, retained: 0 }, entries: [], fixed: [], slips: [], loan: null, lastExport: null, dirty: false, seq: 0 };
 }
 function loadStore() {
   try {
@@ -801,6 +846,8 @@ var store = loadStore();
 function Y() {
   var y = store.currentYear;
   if (!store.years[y]) store.years[y] = freshYear();
+  var o = store.years[y].opening;
+  ["ar", "ap", "accrued", "az", "ownerD", "ownerC", "retained"].forEach(function (k) { if (o[k] == null) o[k] = 0; });
   return store.years[y];
 }
 function save() { localStorage.setItem(LS_KEY, JSON.stringify(store)); }
@@ -1005,11 +1052,11 @@ function renderPL() {
     var yd = Y();
     var cash = yd.opening.cash + balOf(ag.bal, "現金", "d");
     var bank = yd.opening.bank + balOf(ag.bal, "普通預金", "d");
-    var ar = balOf(ag.bal, "売掛金", "d");
-    var owner = balOf(ag.bal, "役員貸付金", "d");
-    var ap = balOf(ag.bal, "買掛金", "c");
-    var accrued = balOf(ag.bal, "未払金", "c");
-    var ownerB = balOf(ag.bal, "役員借入金", "c");
+    var ar = yd.opening.ar + balOf(ag.bal, "売掛金", "d");
+    var owner = yd.opening.ownerD + balOf(ag.bal, "役員貸付金", "d");
+    var ap = yd.opening.ap + balOf(ag.bal, "買掛金", "c");
+    var accrued = yd.opening.accrued + balOf(ag.bal, "未払金", "c");
+    var ownerB = yd.opening.ownerC + balOf(ag.bal, "役員借入金", "c");
     var capital = yd.opening.capital;
     var left = [["現金", cash], ["普通預金", bank], ["売掛金", ar], ["役員貸付金", owner]];
     FA_ACCOUNTS.forEach(function (n) {
@@ -1018,8 +1065,8 @@ function renderPL() {
     });
     var accum = balOf(ag.bal, "減価償却累計額", "c");
     if (accum) left.push(["減価償却累計額", -accum]);
-    var azk = balOf(ag.bal, "預り金", "c");
-    var right = [["買掛金", ap], ["未払金", accrued], ["預り金", azk], ["役員借入金", ownerB], ["資本金", capital], ["当期純利益", ag.profit]];
+    var azk = yd.opening.az + balOf(ag.bal, "預り金", "c");
+    var right = [["買掛金", ap], ["未払金", accrued], ["預り金", azk], ["役員借入金", ownerB], ["資本金", capital], ["繰越利益剰余金", yd.opening.retained], ["当期純利益", ag.profit]];
     var aTotal = 0, lTotal = 0;
     left.forEach(function (it) { aTotal += it[1]; });
     right.forEach(function (it) { lTotal += it[1]; });
@@ -1271,12 +1318,70 @@ function pmFillForm_() {
   $("pmKubun").value = m.kubun || "";
 }
 
+function closingBalances_(y) {
+  var yd = store.years[y]; if (!yd) return null;
+  var bal = {}, rows = [];
+  yd.entries.forEach(function (e) { entryJournals(e).forEach(function (r) { rows.push(r); }); });
+  rows.forEach(function (r) {
+    if (!bal[r.debit]) bal[r.debit] = { d: 0, c: 0 };
+    if (!bal[r.credit]) bal[r.credit] = { d: 0, c: 0 };
+    bal[r.debit].d += r.amount; bal[r.credit].c += r.amount;
+  });
+  var revenue = 0, expenses = 0;
+  rows.forEach(function (r) {
+    if (INCOME_ACCOUNTS.indexOf(r.credit) >= 0) revenue += r.amount;
+    if (INCOME_ACCOUNTS.indexOf(r.debit) >= 0) revenue -= r.amount;
+    var da = EXP_MAP[r.debit]; if (da && da.attr === "expense") expenses += r.amount;
+    var ca = EXP_MAP[r.credit]; if (ca && ca.attr === "expense") expenses -= r.amount;
+  });
+  var o = yd.opening;
+  return {
+    cash: (o.cash || 0) + balOf(bal, "現金", "d"),
+    bank: (o.bank || 0) + balOf(bal, "普通預金", "d"),
+    ar: (o.ar || 0) + balOf(bal, "売掛金", "d"),
+    ap: (o.ap || 0) + balOf(bal, "買掛金", "c"),
+    accrued: (o.accrued || 0) + balOf(bal, "未払金", "c"),
+    az: (o.az || 0) + balOf(bal, "預り金", "c"),
+    ownerD: (o.ownerD || 0) + balOf(bal, "役員貸付金", "d"),
+    ownerC: (o.ownerC || 0) + balOf(bal, "役員借入金", "c"),
+    capital: o.capital || 0, retained: o.retained || 0, profit: revenue - expenses
+  };
+}
+function exportJsonBackup() {
+  var data = { app: "bookkeeping-tool-corp", version: 1, exportedAt: new Date().toISOString(), store: store, payees: payeeMaster_() };
+  var blob = new Blob([JSON.stringify(data)], { type: "application/json;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "帳簿バックアップ.json";
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  markExported();
+}
+function restoreJsonBackup(text) {
+  var data = null;
+  try { data = JSON.parse(text); } catch (e) {}
+  if (!data || data.app !== "bookkeeping-tool-corp" || !data.store || !data.store.years) { alert("このツールの完全バックアップではないようです。"); return; }
+  if (!confirm("今のデータを、バックアップの内容で上書きします。よろしいですか？")) return;
+  store = data.store;
+  if (data.payees) payeeMasterSave_(data.payees);
+  save(); renderAll();
+  alert("完全バックアップから復元しました。");
+}
+
 function renderAll() {
   renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips(); renderLoan(); renderAz(); renderPayee();
   var yd = Y();
   $("opCash").value = yd.opening.cash || "";
   $("opBank").value = yd.opening.bank || "";
   $("opCapital").value = yd.opening.capital || "";
+  $("opAr").value = yd.opening.ar || "";
+  $("opAp").value = yd.opening.ap || "";
+  $("opAccrued").value = yd.opening.accrued || "";
+  $("opAz").value = yd.opening.az || "";
+  $("opOwnerD").value = yd.opening.ownerD || "";
+  $("opOwnerC").value = yd.opening.ownerC || "";
+  $("opRetained").value = yd.opening.retained || "";
   $("typeSel").value = yd.type;
 }
 
@@ -1507,13 +1612,14 @@ function guideRows() {
     var bsItems = [
       ["現金", yd.opening.cash + balOf(ag.bal, "現金", "d")],
       ["預金", yd.opening.bank + balOf(ag.bal, "普通預金", "d")],
-      ["売掛金", balOf(ag.bal, "売掛金", "d")],
-      ["役員貸付金", balOf(ag.bal, "役員貸付金", "d")],
-      ["買掛金", balOf(ag.bal, "買掛金", "c")],
-      ["未払金", balOf(ag.bal, "未払金", "c")],
-      ["預り金", balOf(ag.bal, "預り金", "c")],
-      ["役員借入金", balOf(ag.bal, "役員借入金", "c")],
-      ["資本金", yd.opening.capital]
+      ["売掛金", yd.opening.ar + balOf(ag.bal, "売掛金", "d")],
+      ["役員貸付金", yd.opening.ownerD + balOf(ag.bal, "役員貸付金", "d")],
+      ["買掛金", yd.opening.ap + balOf(ag.bal, "買掛金", "c")],
+      ["未払金", yd.opening.accrued + balOf(ag.bal, "未払金", "c")],
+      ["預り金", yd.opening.az + balOf(ag.bal, "預り金", "c")],
+      ["役員借入金", yd.opening.ownerC + balOf(ag.bal, "役員借入金", "c")],
+      ["資本金", yd.opening.capital],
+      ["繰越利益剰余金", yd.opening.retained]
     ];
     FA_ACCOUNTS.forEach(function (n) { var v = balOf(ag.bal, n, "d"); if (v) bsItems.push([n, v]); });
     bsItems.forEach(function (it) { if (it[1]) rows.push([it[0], it[1], "決算書（貸借対照表）『" + it[0] + "』欄へ"]); });
@@ -1904,6 +2010,28 @@ function init() {
     if (pa.noPayee.count) lines.push(["（支払先が未入力）", "", "", "", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
     downloadCSV("支払調書集計_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
   });
+  $("exportJson").addEventListener("click", exportJsonBackup);
+  $("restoreJsonFile").addEventListener("change", function () {
+    var f = $("restoreJsonFile").files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { restoreJsonBackup(String(reader.result)); };
+    reader.readAsText(f);
+  });
+  $("carryBtn").addEventListener("click", function () {
+    var prev = String(parseInt(store.currentYear, 10) - 1);
+    var cb = closingBalances_(prev);
+    if (!cb) { alert("前年（" + prev + "年）のデータがありません。"); return; }
+    var yd = Y();
+    if (yd.entries.length && !confirm("今年のデータが既に入力されています。期首残高だけを、前年の期末残高で上書きしますか？")) return;
+    yd.opening.cash = cb.cash; yd.opening.bank = cb.bank;
+    yd.opening.ar = cb.ar; yd.opening.ap = cb.ap; yd.opening.accrued = cb.accrued; yd.opening.az = cb.az;
+    yd.opening.capital = cb.capital;
+    yd.opening.retained = cb.retained + cb.profit;
+    yd.opening.ownerD = cb.ownerD; yd.opening.ownerC = cb.ownerC;
+    touch(); renderAll();
+    alert(prev + "年の期末残高を繰り越しました。");
+  });
   $("inAdd").addEventListener("click", function () {
     var amount = parseInt($("inAmount").value, 10);
     if (!$("inDate").value) { alert("日付を入れてください。"); return; }
@@ -1961,6 +2089,13 @@ function init() {
     yd.opening.cash = parseInt($("opCash").value, 10) || 0;
     yd.opening.bank = parseInt($("opBank").value, 10) || 0;
     yd.opening.capital = parseInt($("opCapital").value, 10) || 0;
+    yd.opening.ar = parseInt($("opAr").value, 10) || 0;
+    yd.opening.ap = parseInt($("opAp").value, 10) || 0;
+    yd.opening.accrued = parseInt($("opAccrued").value, 10) || 0;
+    yd.opening.az = parseInt($("opAz").value, 10) || 0;
+    yd.opening.ownerD = parseInt($("opOwnerD").value, 10) || 0;
+    yd.opening.ownerC = parseInt($("opOwnerC").value, 10) || 0;
+    yd.opening.retained = parseInt($("opRetained").value, 10) || 0;
     touch(); renderAll();
     alert("期首残高を保存しました。");
   });
