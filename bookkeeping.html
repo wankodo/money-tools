@@ -291,6 +291,9 @@ gtag('config', 'G-QQ4435VBMK');
         <label class="flabel" for="exWh">源泉徴収額（円・任意）</label>
         <input type="number" id="exWh" min="0" step="1" placeholder="例：10210">
         <p class="note">外注費など、源泉徴収が必要な報酬・料金を支払ったときに、天引きした所得税額を入れてください。金額は総額のまま記録され、天引き分は「預り金」として分けて記録します。税務署へ納付したら、項目で「預り金」を選んで支出として記録すると、預り金の残高が減ります。</p>
+        <label class="flabel" for="exPayee">支払先（任意）</label>
+        <input type="text" id="exPayee" placeholder="例：山田太郎">
+        <p class="note">源泉徴収した報酬の支払先を入れておくと、集計タブで支払先ごとに集計され、支払調書づくりに使えます。</p>
         <label class="flabel" for="exMemo">摘要（店名・内容など）</label>
         <input type="text" id="exMemo" placeholder="例：コンビニ コピー用紙">
         <button class="btn" id="exAdd">支出を追加</button>
@@ -575,6 +578,15 @@ gtag('config', 'G-QQ4435VBMK');
         </table>
       </div>
       <p class="note">報酬・料金を支払うときに天引きした源泉所得税は、原則として支払った月の翌月10日までに税務署へ納付します（給与や報酬の納期の特例の承認を受けている場合は、年2回にまとめられます）。納付したら、支出の窓で項目「預り金」を選んで記録してください。</p>
+      <h3>支払調書のための支払先別集計</h3>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>支払先</th><th class="num">件数</th><th class="num">支払総額</th><th class="num">源泉徴収額</th></tr></thead>
+          <tbody id="payeeBody"></tbody>
+        </table>
+      </div>
+      <div class="row"><button class="btn" id="payeeCsvBtn">支払先別集計CSVをダウンロード</button></div>
+      <p class="note">源泉徴収した支出のうち、支払先が入力されているものを集計しています。この数字をもとに、支払先ごとに「報酬、料金、契約金及び賞金の支払調書」を作成します。支払先は完全一致でまとめられるので、同じ相手は同じ表記で入れてください。</p>
     </div>
     <div class="card" id="bsCard">
       <h2>貸借対照表の簡易集計</h2>
@@ -929,8 +941,10 @@ function renderList() {
     else if (e.kind === "expense") { kind = '<span class="kind-out">支出</span>'; item = esc(e.account); }
     else { kind = "詳細"; item = esc(e.debit) + " ／ " + esc(e.credit); }
     var method = e.kind === "manual" ? "―" : esc(METHOD_LABEL[e.method] || "");
+    var memoDisp = esc(e.memo || "");
+    if (e.kind === "expense" && e.payee) memoDisp = esc(e.payee) + (e.memo ? "：" : "") + memoDisp;
     html += "<tr><td>" + esc(e.date) + "</td><td>" + kind + "</td><td>" + item + badgesFor(e) + "</td>" +
-      '<td class="num">' + fmt(e.amount) + "</td><td>" + method + "</td><td>" + esc(e.memo || "") + "</td>" +
+      '<td class="num">' + fmt(e.amount) + "</td><td>" + method + "</td><td>" + memoDisp + "</td>" +
       "<td>" + (e.source === "asset" ? "" : '<button class="btn btn-del btn-sm" data-del="' + e.id + '">削除</button>') + "</td></tr>";
   });
   if (!list.length) html = '<tr><td colspan="7" class="note">まだ入力がありません。</td></tr>';
@@ -1199,8 +1213,34 @@ function renderAz() {
     + "<tr><td>未納の残高</td><td class=\"num\">" + fmt(withheld - paid) + "</td></tr>";
 }
 
+function payeeAgg_() {
+  var map = {}, order = [], noPayee = { count: 0, amount: 0, wh: 0 };
+  Y().entries.forEach(function (e) {
+    if (e.kind !== "expense" || !(e.wh > 0)) return;
+    var name = (e.payee || "").trim();
+    if (!name) { noPayee.count++; noPayee.amount += e.amount; noPayee.wh += e.wh; return; }
+    if (!map[name]) { map[name] = { name: name, count: 0, amount: 0, wh: 0 }; order.push(name); }
+    map[name].count++; map[name].amount += e.amount; map[name].wh += e.wh;
+  });
+  return { rows: order.map(function (n) { return map[n]; }), noPayee: noPayee };
+}
+function renderPayee() {
+  var el = $("payeeBody"); if (!el) return;
+  var pa = payeeAgg_();
+  if (!pa.rows.length && !pa.noPayee.count) {
+    el.innerHTML = '<tr><td colspan="4" class="note">集計できる支払いがまだありません。</td></tr>';
+    return;
+  }
+  var h = "";
+  pa.rows.forEach(function (r) {
+    h += "<tr><td>" + esc(r.name) + '</td><td class="num">' + r.count + '</td><td class="num">' + fmt(r.amount) + '</td><td class="num">' + fmt(r.wh) + "</td></tr>";
+  });
+  if (pa.noPayee.count) h += '<tr><td>（支払先が未入力）</td><td class="num">' + pa.noPayee.count + '</td><td class="num">' + fmt(pa.noPayee.amount) + '</td><td class="num">' + fmt(pa.noPayee.wh) + "</td></tr>";
+  el.innerHTML = h;
+}
+
 function renderAll() {
-  renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips(); renderLoan(); renderAz();
+  renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips(); renderLoan(); renderAz(); renderPayee();
   var yd = Y();
   $("opCash").value = yd.opening.cash || "";
   $("opBank").value = yd.opening.bank || "";
@@ -1813,6 +1853,13 @@ function init() {
     Y().loan = null;
     touch(); renderAll();
   });
+  $("payeeCsvBtn").addEventListener("click", function () {
+    var pa = payeeAgg_();
+    var lines = [["支払先", "支払件数", "支払総額", "源泉徴収税額"].map(csvCell).join(",")];
+    pa.rows.forEach(function (r) { lines.push([r.name, r.count, r.amount, r.wh].map(csvCell).join(",")); });
+    if (pa.noPayee.count) lines.push(["（支払先が未入力）", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
+    downloadCSV("支払調書集計_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
+  });
   $("inAdd").addEventListener("click", function () {
     var amount = parseInt($("inAmount").value, 10);
     if (!$("inDate").value) { alert("日付を入れてください。"); return; }
@@ -1839,9 +1886,9 @@ function init() {
       if (ewh2 >= amount) { alert("源泉徴収額は金額より小さくしてください。"); return; }
     }
     var yd = Y();
-    yd.entries.push({ id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "expense", account: $("exAccount").value, amount: amount, method: $("exMethod").value, memo: $("exMemo").value.trim(), wh: ewh2, source: "simple" });
+    yd.entries.push({ id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "expense", account: $("exAccount").value, amount: amount, method: $("exMethod").value, memo: $("exMemo").value.trim(), wh: ewh2, payee: $("exPayee").value.trim(), source: "simple" });
     touch(); renderAll();
-    $("exAmount").value = ""; $("exMemo").value = ""; $("exWh").value = "";
+    $("exAmount").value = ""; $("exMemo").value = ""; $("exWh").value = ""; $("exPayee").value = "";
   });
   $("fxAdd").addEventListener("click", function () {
     var amount = parseInt($("fxAmount").value, 10);
