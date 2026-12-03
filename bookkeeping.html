@@ -452,7 +452,7 @@ gtag('config', 'G-QQ4435VBMK');
     </div>
     <div class="card fold" data-fold="slip">
       <h2>源泉徴収票・支払調書の窓</h2>
-      <p class="note">年末に届く源泉徴収票（給与）と支払調書（報酬・料金）を、支払った相手ごとに登録します。報酬分は、収入の窓で入れた源泉徴収額の合計と自動で照合します。給与分は事業の帳簿とは別に、確定申告書への転記用として保持します。</p>
+      <p class="note">年末に届く源泉徴収票（給与）と支払調書（報酬・料金）を、支払った相手ごとに登録します。報酬分は、収入の窓で入れた源泉徴収額の合計と自動で照合します。給与分は事業の帳簿とは別に、確定申告書への転記用として保持します。収入の窓で1件ずつ入れていない収入の票も、そのまま登録すれば転記ガイドに反映されます。</p>
       <label class="flabel" for="slKind">票の種類</label>
       <select id="slKind">
         <option value="fee">報酬・料金等の支払調書</option>
@@ -918,7 +918,8 @@ function renderPL() {
     var whHtml = "<tr><td>所得税の源泉徴収税額（源泉徴収票・支払調書の合計）</td><td class=\"num\">" + fmt(st.allTax) + "</td></tr>";
     whHtml += "<tr><td>うち報酬分（帳簿の源泉徴収額と照合）</td><td class=\"num\">" + fmt(st.feeTax) + "</td></tr>";
     if (st.salTax > 0) whHtml += "<tr><td>うち給与分</td><td class=\"num\">" + fmt(st.salTax) + "</td></tr>";
-    if (st.feeTax !== ag.whTotal) whHtml += '<tr><td colspan="2" class="note">報酬分が帳簿の源泉徴収額（' + fmt(ag.whTotal) + '）と一致していません。票が正です。入力タブの「源泉徴収票・支払調書の窓」で照合結果を確認してください。</td></tr>';
+    if (st.feeTax !== ag.whTotal && ag.whTotal > 0) whHtml += '<tr><td colspan="2" class="note">報酬分が帳簿の源泉徴収額（' + fmt(ag.whTotal) + '）と一致していません。票が正です。入力タブの「源泉徴収票・支払調書の窓」で照合結果を確認してください。</td></tr>';
+    if (st.feeTax !== ag.whTotal && ag.whTotal === 0) whHtml += '<tr><td colspan="2" class="note">帳簿側に源泉徴収の記録が無いため、票の金額をそのまま転記ガイドに使っています。</td></tr>';
     $("whBody").innerHTML = whHtml;
   } else if (ag.whTotal > 0) {
     $("whBody").innerHTML = "<tr><td>所得税の源泉徴収税額（年間合計）</td><td class=\"num\">" + fmt(ag.whTotal) + "</td></tr>";
@@ -1100,7 +1101,9 @@ function renderSlips() {
   Y().entries.forEach(function (e) { if (e.kind === "income") bookWh += (e.wh || 0); });
   var msg = "";
   if (t.count) {
-    if (t.feeTax > 0 || bookWh > 0) {
+    if (t.feeTax > 0 && bookWh === 0) {
+      msg += "帳簿側に源泉徴収の記録が無いので、照合はしません。票の源泉徴収税額（報酬分 " + fmt(t.feeTax) + "）は、そのまま転記ガイドの「所得税の源泉徴収税額」に使われます。";
+    } else if (t.feeTax > 0 || bookWh > 0) {
       var diff = t.feeTax - bookWh;
       msg += "照合（報酬分）：票の源泉徴収税額の合計 " + fmt(t.feeTax) + " ／ 帳簿の源泉徴収額の合計 " + fmt(bookWh) + (diff === 0 ? " ＝ 一致しています。" : " ＝ 差額 " + fmt(Math.abs(diff)) + (diff > 0 ? "（票の方が多い）" : "（帳簿の方が多い）") + "。票が正です。収入の窓の源泉徴収額を見直してください。");
     }
