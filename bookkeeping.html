@@ -450,6 +450,47 @@ gtag('config', 'G-QQ4435VBMK');
       </div>
       <p class="note" id="assetNote"></p>
     </div>
+    <div class="card fold" data-fold="slip">
+      <h2>源泉徴収票・支払調書の窓</h2>
+      <p class="note">年末に届く源泉徴収票（給与）と支払調書（報酬・料金）を、支払った相手ごとに登録します。報酬分は、収入の窓で入れた源泉徴収額の合計と自動で照合します。給与分は事業の帳簿とは別に、確定申告書への転記用として保持します。</p>
+      <label class="flabel" for="slKind">票の種類</label>
+      <select id="slKind">
+        <option value="fee">報酬・料金等の支払調書</option>
+        <option value="salary">給与所得の源泉徴収票</option>
+      </select>
+      <label class="flabel" for="slPayer">支払者名</label>
+      <input type="text" id="slPayer" placeholder="例：○○商店">
+      <div class="frow">
+        <div>
+          <label class="flabel" for="slGross">支払金額（円・年間の総額）</label>
+          <input type="number" id="slGross" min="0" step="1" placeholder="例：500000">
+        </div>
+        <div>
+          <label class="flabel" for="slTax">源泉徴収税額（円）</label>
+          <input type="number" id="slTax" min="0" step="1" placeholder="例：51050">
+        </div>
+      </div>
+      <div id="slSalaryFields" style="display:none">
+        <div class="frow">
+          <div>
+            <label class="flabel" for="slNet">給与所得控除後の金額（円）</label>
+            <input type="number" id="slNet" min="0" step="1" placeholder="票の記載どおり">
+          </div>
+          <div>
+            <label class="flabel" for="slIns">社会保険料等の金額（円）</label>
+            <input type="number" id="slIns" min="0" step="1" placeholder="票の記載どおり">
+          </div>
+        </div>
+      </div>
+      <button class="btn" id="slAdd">票を登録</button>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>種類</th><th>支払者</th><th class="num">支払金額</th><th class="num">源泉徴収税額</th><th></th></tr></thead>
+          <tbody id="slipBody"></tbody>
+        </table>
+      </div>
+      <p class="note" id="slipCheck"></p>
+    </div>
   </div>
 
   <div class="tabpage" id="tab-list">
@@ -676,7 +717,7 @@ var IMPORT_PRESETS = [
 ];
 
 function freshYear() {
-  return { type: "blue65", opening: { cash: 0, bank: 0, capital: 0 }, entries: [], fixed: [], lastExport: null, dirty: false, seq: 0 };
+  return { type: "blue65", opening: { cash: 0, bank: 0, capital: 0 }, entries: [], fixed: [], slips: [], lastExport: null, dirty: false, seq: 0 };
 }
 function loadStore() {
   try {
@@ -872,7 +913,14 @@ function renderPL() {
   });
   if (!anyDed) dh = '<tr><td colspan="2" class="note">控除に振り分けられた項目はまだありません。</td></tr>';
   $("dedBody").innerHTML = dh;
-  if (ag.whTotal > 0) {
+  var st = slipTotals_();
+  if (st.count > 0) {
+    var whHtml = "<tr><td>所得税の源泉徴収税額（源泉徴収票・支払調書の合計）</td><td class=\"num\">" + fmt(st.allTax) + "</td></tr>";
+    whHtml += "<tr><td>うち報酬分（帳簿の源泉徴収額と照合）</td><td class=\"num\">" + fmt(st.feeTax) + "</td></tr>";
+    if (st.salTax > 0) whHtml += "<tr><td>うち給与分</td><td class=\"num\">" + fmt(st.salTax) + "</td></tr>";
+    if (st.feeTax !== ag.whTotal) whHtml += '<tr><td colspan="2" class="note">報酬分が帳簿の源泉徴収額（' + fmt(ag.whTotal) + '）と一致していません。票が正です。入力タブの「源泉徴収票・支払調書の窓」で照合結果を確認してください。</td></tr>';
+    $("whBody").innerHTML = whHtml;
+  } else if (ag.whTotal > 0) {
     $("whBody").innerHTML = "<tr><td>所得税の源泉徴収税額（年間合計）</td><td class=\"num\">" + fmt(ag.whTotal) + "</td></tr>";
   } else {
     $("whBody").innerHTML = '<tr><td colspan="2" class="note">源泉徴収された収入はまだありません。</td></tr>';
@@ -1018,8 +1066,51 @@ function renderExportInfo() {
   }
   $("unsavedInfo").innerHTML = yd.dirty ? '<span class="unsaved">未保存のデータがあります。CSVを書き出して保管してください。</span>' : '<span class="ok">書き出し済みの状態です。</span>';
 }
+function slips_() { var yd = Y(); if (!yd.slips) yd.slips = []; return yd.slips; }
+function slipTotals_() {
+  var t = { feeTax: 0, feeGross: 0, salTax: 0, salGross: 0, salNet: 0, salIns: 0, count: 0, allTax: 0 };
+  slips_().forEach(function (s) {
+    t.count++;
+    if (s.kind === "salary") { t.salGross += s.gross; t.salTax += s.tax; t.salNet += (s.net || 0); t.salIns += (s.ins || 0); }
+    else { t.feeGross += s.gross; t.feeTax += s.tax; }
+  });
+  t.allTax = t.feeTax + t.salTax;
+  return t;
+}
+function renderSlips() {
+  var tb = $("slipBody"); if (!tb) return;
+  var list = slips_();
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="5" class="note">登録された票はまだありません。</td></tr>';
+  } else {
+    tb.innerHTML = list.map(function (s) {
+      return "<tr><td>" + (s.kind === "salary" ? "給与の源泉徴収票" : "報酬の支払調書") + "</td><td>" + esc(s.payer) + '</td><td class="num">' + fmt(s.gross) + '</td><td class="num">' + fmt(s.tax) + "</td>" +
+        '<td><button class="btn btn-del btn-sm" data-del-slip="' + s.id + '">削除</button></td></tr>';
+    }).join("");
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-del-slip]"), function (b) {
+    b.addEventListener("click", function () {
+      var yd = Y();
+      yd.slips = slips_().filter(function (s) { return s.id !== b.getAttribute("data-del-slip"); });
+      touch(); renderAll();
+    });
+  });
+  var t = slipTotals_();
+  var bookWh = 0;
+  Y().entries.forEach(function (e) { if (e.kind === "income") bookWh += (e.wh || 0); });
+  var msg = "";
+  if (t.count) {
+    if (t.feeTax > 0 || bookWh > 0) {
+      var diff = t.feeTax - bookWh;
+      msg += "照合（報酬分）：票の源泉徴収税額の合計 " + fmt(t.feeTax) + " ／ 帳簿の源泉徴収額の合計 " + fmt(bookWh) + (diff === 0 ? " ＝ 一致しています。" : " ＝ 差額 " + fmt(Math.abs(diff)) + (diff > 0 ? "（票の方が多い）" : "（帳簿の方が多い）") + "。票が正です。収入の窓の源泉徴収額を見直してください。");
+    }
+    if (t.salTax > 0) msg += (msg ? " " : "") + "給与分の源泉徴収税額 " + fmt(t.salTax) + " は、報酬分と合わせて確定申告書 第二表へ転記します。";
+  }
+  $("slipCheck").textContent = msg;
+}
+
 function renderAll() {
-  renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo();
+  renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips();
   var yd = Y();
   $("opCash").value = yd.opening.cash || "";
   $("opBank").value = yd.opening.bank || "";
@@ -1277,7 +1368,15 @@ function guideRows() {
   Object.keys(DED_LABELS).forEach(function (k) {
     if (ag.ded[k] > 0) rows.push([DED_LABELS[k], ag.ded[k], "確定申告書第一表 所得控除の『" + DED_LABELS[k] + "』欄へ"]);
   });
-  if (ag.whTotal > 0) rows.push(["所得税の源泉徴収税額", ag.whTotal, "確定申告書 第二表『所得税の源泉徴収税額』欄へ"]);
+  var gst = slipTotals_();
+  if (gst.count > 0) {
+    rows.push(["所得税の源泉徴収税額", gst.allTax, "確定申告書 第二表『所得税の源泉徴収税額』欄へ（源泉徴収票・支払調書の合計）"]);
+    if (gst.salGross > 0) {
+      rows.push(["給与の収入金額", gst.salGross, "確定申告書 第一表 収入金額の『給与』欄へ"]);
+      if (gst.salNet > 0) rows.push(["給与所得の金額", gst.salNet, "確定申告書 第一表 所得金額の『給与』欄へ"]);
+      if (gst.salIns > 0) rows.push(["社会保険料控除", gst.salIns, "確定申告書 第一表 所得控除の『社会保険料控除』欄へ"]);
+    }
+  } else if (ag.whTotal > 0) rows.push(["所得税の源泉徴収税額", ag.whTotal, "確定申告書 第二表『所得税の源泉徴収税額』欄へ"]);
   var cyGuide = parseInt(store.currentYear, 10);
   (store.assets || []).forEach(function (a) {
     var cur = null;
@@ -1576,6 +1675,26 @@ function init() {
       foldState[key] = card.classList.contains("open");
       try { localStorage.setItem("bk_fold_v1", JSON.stringify(foldState)); } catch (e) {}
     });
+  });
+  $("slKind").addEventListener("change", function () {
+    $("slSalaryFields").style.display = $("slKind").value === "salary" ? "" : "none";
+  });
+  $("slAdd").addEventListener("click", function () {
+    var payer = $("slPayer").value.trim();
+    var gross = parseInt($("slGross").value, 10);
+    var tax = parseInt($("slTax").value, 10);
+    if (!payer) { alert("支払者名を入れてください。"); return; }
+    if (!gross || gross <= 0) { alert("支払金額を入れてください。"); return; }
+    if (isNaN(tax) || tax < 0) { alert("源泉徴収税額を入れてください（無い場合は0）。"); return; }
+    if (tax >= gross) { alert("源泉徴収税額は支払金額より小さくしてください。"); return; }
+    var s = { id: uid(), kind: $("slKind").value, payer: payer, gross: gross, tax: tax, net: 0, ins: 0 };
+    if (s.kind === "salary") {
+      s.net = parseInt($("slNet").value, 10) || 0;
+      s.ins = parseInt($("slIns").value, 10) || 0;
+    }
+    slips_().push(s);
+    touch(); renderAll();
+    $("slPayer").value = ""; $("slGross").value = ""; $("slTax").value = ""; $("slNet").value = ""; $("slIns").value = "";
   });
   $("inAdd").addEventListener("click", function () {
     var amount = parseInt($("inAmount").value, 10);
