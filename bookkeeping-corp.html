@@ -574,10 +574,24 @@ gtag('config', 'G-QQ4435VBMK');
       <h3>支払調書のための支払先別集計</h3>
       <div class="tblwrap">
         <table>
-          <thead><tr><th>支払先</th><th class="num">件数</th><th class="num">支払総額</th><th class="num">源泉徴収額</th></tr></thead>
+          <thead><tr><th>支払先</th><th>住所</th><th>区分</th><th class="num">件数</th><th class="num">支払総額</th><th class="num">源泉徴収額</th></tr></thead>
           <tbody id="payeeBody"></tbody>
         </table>
       </div>
+            <div class="frow">
+        <div>
+          <label class="flabel" for="pmPayee">支払先</label>
+          <select id="pmPayee"></select>
+        </div>
+        <div>
+          <label class="flabel" for="pmKubun">区分（調書の内訳）</label>
+          <input type="text" id="pmKubun" placeholder="例：原稿料、デザイン料">
+        </div>
+      </div>
+      <label class="flabel" for="pmAddress">支払先の住所</label>
+      <input type="text" id="pmAddress" placeholder="例：東京都台東区○○ 1-2-3">
+      <div class="row"><button class="btn" id="pmSave">支払先の情報を保存</button></div>
+      <p class="note">支払調書の作成に使う、支払先の住所と区分を登録する場所です。マイナンバーはこのツールでは扱いません。税務署へ提出する用紙に書く時に、直接記入してください。</p>
       <div class="row"><button class="btn" id="payeeCsvBtn">支払先別集計CSVをダウンロード</button></div>
       <p class="note">源泉徴収した支出のうち、支払先が入力されているものを集計しています。この数字をもとに、支払先ごとに「報酬、料金、契約金及び賞金の支払調書」を作成します。支払先は完全一致でまとめられるので、同じ相手は同じ表記で入れてください。</p>
     </div>
@@ -1214,19 +1228,43 @@ function payeeAgg_() {
   });
   return { rows: order.map(function (n) { return map[n]; }), noPayee: noPayee };
 }
+var PAYEE_LS = "bookkeeping_corp_payees_v1";
+function payeeMaster_() { try { return JSON.parse(localStorage.getItem(PAYEE_LS) || "{}"); } catch (e) { return {}; } }
+function payeeMasterSave_(m) { try { localStorage.setItem(PAYEE_LS, JSON.stringify(m)); } catch (e) {} }
 function renderPayee() {
   var el = $("payeeBody"); if (!el) return;
   var pa = payeeAgg_();
+  var master = payeeMaster_();
   if (!pa.rows.length && !pa.noPayee.count) {
-    el.innerHTML = '<tr><td colspan="4" class="note">集計できる支払いがまだありません。</td></tr>';
-    return;
+    el.innerHTML = '<tr><td colspan="6" class="note">集計できる支払いがまだありません。</td></tr>';
+  } else {
+    var h = "";
+    pa.rows.forEach(function (r) {
+      var m = master[r.name] || {};
+      h += "<tr><td>" + esc(r.name) + "</td><td>" + esc(m.address || "（未登録）") + "</td><td>" + esc(m.kubun || "（未登録）") + '</td><td class="num">' + r.count + '</td><td class="num">' + fmt(r.amount) + '</td><td class="num">' + fmt(r.wh) + "</td></tr>";
+    });
+    if (pa.noPayee.count) h += '<tr><td>（支払先が未入力）</td><td></td><td></td><td class="num">' + pa.noPayee.count + '</td><td class="num">' + fmt(pa.noPayee.amount) + '</td><td class="num">' + fmt(pa.noPayee.wh) + "</td></tr>";
+    el.innerHTML = h;
   }
-  var h = "";
-  pa.rows.forEach(function (r) {
-    h += "<tr><td>" + esc(r.name) + '</td><td class="num">' + r.count + '</td><td class="num">' + fmt(r.amount) + '</td><td class="num">' + fmt(r.wh) + "</td></tr>";
-  });
-  if (pa.noPayee.count) h += '<tr><td>（支払先が未入力）</td><td class="num">' + pa.noPayee.count + '</td><td class="num">' + fmt(pa.noPayee.amount) + '</td><td class="num">' + fmt(pa.noPayee.wh) + "</td></tr>";
-  el.innerHTML = h;
+  var sel = $("pmPayee");
+  if (sel) {
+    var cur = sel.value;
+    sel.innerHTML = pa.rows.map(function (r, i) { return '<option value="' + i + '">' + esc(r.name) + "</option>"; }).join("");
+    if (cur !== "" && pa.rows[parseInt(cur, 10)]) sel.value = cur;
+    if (document.activeElement !== $("pmAddress") && document.activeElement !== $("pmKubun")) pmFillForm_();
+  }
+}
+function pmCurrentName_() {
+  var sel = $("pmPayee"); if (!sel || sel.value === "") return "";
+  var pa = payeeAgg_();
+  var r = pa.rows[parseInt(sel.value, 10)];
+  return r ? r.name : "";
+}
+function pmFillForm_() {
+  var name = pmCurrentName_(); if (!name) return;
+  var m = payeeMaster_()[name] || {};
+  $("pmAddress").value = m.address || "";
+  $("pmKubun").value = m.kubun || "";
 }
 
 function renderAll() {
@@ -1843,11 +1881,21 @@ function init() {
     Y().loan = null;
     touch(); renderAll();
   });
+  $("pmPayee").addEventListener("change", pmFillForm_);
+  $("pmSave").addEventListener("click", function () {
+    var name = pmCurrentName_();
+    if (!name) { alert("支払先がありません。先に、源泉徴収した支出へ支払先を入れてください。"); return; }
+    var master = payeeMaster_();
+    master[name] = { address: $("pmAddress").value.trim(), kubun: $("pmKubun").value.trim() };
+    payeeMasterSave_(master);
+    renderPayee();
+  });
   $("payeeCsvBtn").addEventListener("click", function () {
     var pa = payeeAgg_();
-    var lines = [["支払先", "支払件数", "支払総額", "源泉徴収税額"].map(csvCell).join(",")];
-    pa.rows.forEach(function (r) { lines.push([r.name, r.count, r.amount, r.wh].map(csvCell).join(",")); });
-    if (pa.noPayee.count) lines.push(["（支払先が未入力）", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
+    var master = payeeMaster_();
+    var lines = [["支払先", "住所", "区分", "支払件数", "支払総額", "源泉徴収税額"].map(csvCell).join(",")];
+    pa.rows.forEach(function (r) { var m = master[r.name] || {}; lines.push([r.name, m.address || "", m.kubun || "", r.count, r.amount, r.wh].map(csvCell).join(",")); });
+    if (pa.noPayee.count) lines.push(["（支払先が未入力）", "", "", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
     downloadCSV("支払調書集計_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
   });
   $("inAdd").addEventListener("click", function () {
