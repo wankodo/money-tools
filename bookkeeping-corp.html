@@ -507,7 +507,7 @@ gtag('config', 'G-QQ4435VBMK');
           <select id="dpType"><option value="scrap">除却（捨てる・廃棄）</option><option value="sale">売却</option></select>
         </div>
       </div>
-      <div class="frow">
+      <div class="frow3">
         <div>
           <label class="flabel" for="dpPrice">売却額（円・売却のときだけ）</label>
           <input type="text" inputmode="numeric" id="dpPrice" min="0" step="1">
@@ -516,7 +516,12 @@ gtag('config', 'G-QQ4435VBMK');
           <label class="flabel" for="dpMethod">売却代金の受け取り方法（売却のときだけ）</label>
           <select id="dpMethod"><option value="bank">銀行</option><option value="cash">現金</option></select>
         </div>
+        <div>
+          <label class="flabel" for="dpTax">売却時の消費税区分（売却のときだけ）</label>
+          <select id="dpTax"><option value="">選んでください</option><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">非課税・対象外（土地など）</option></select>
+        </div>
       </div>
+      <p class="note">売却の消費税区分は、購入時の区分とは別に判定してください。たとえば土地の売却は非課税ですし、購入時に課税仕入れにならなかった事業用資産でも、売却が課税売上になることがあります。</p>
       <button class="btn" id="dpAdd">処分を登録</button>
     </div>
     <div class="card fold" data-fold="slip">
@@ -786,7 +791,7 @@ gtag('config', 'G-QQ4435VBMK');
       <p class="note">票の登録・固定資産の台帳・固定費・支払先の情報を含む、全部の年・全部のデータを1つのファイルに書き出します。このファイル1つで、ツールの状態をそのまま復元できます。端末を変えるときや、大事な区切りでは必ず書き出してください。このファイルは、このページのツールが読み込むためのデータです。継続して記録したい場合は、中身を編集せずにそのまま保管してください。</p>
       <button class="btn btn-navy" id="exportJson">ツール用バックアップを書き出す</button>
       <h3>ツール用バックアップを読み込む（復元）</h3>
-      <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。</p>
+      <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。完全バックアップ（ZIP）から復元する場合は、先にZIPファイルを解凍（展開）して、中に入っている「帳簿ツール用バックアップ」のJSONファイルを取り出し、そのJSONファイルをここで選んでください（ZIPファイルのままでは読み込めません）。</p>
       <input type="file" id="restoreJsonFile" accept=".json,application/json">
       <h3>完全バックアップ（フルセットZIP）</h3>
       <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSV（給与や源泉徴収の記録がある年は、給与支払報告書・所得税徴収高計算書・法定調書合計表も加わります）と、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
@@ -1407,7 +1412,7 @@ function renderAssets() {
     if (a.disposed) methodLabel = (a.disposed.type === "sale" ? "売却済み" : "除却済み") + "（" + a.disposed.date + "）";
     else if (et === "lump") methodLabel = "一括償却";
     else if (et === "small") methodLabel = "少額特例（即時）";
-    else if (a.treat === "small") methodLabel = smallEligible_(a) ? "通常償却（少額特例の事業年度枠を超えたため）" : "通常償却（少額特例の適用条件を満たさないため）";
+    else if (a.treat === "small") methodLabel = smallEligible_(a) ? "通常償却（少額特例の事業年度枠を超えたため）" : "通常償却（少額特例の適用条件を満たさないため：" + smallNgReason_(a) + "）";
     else methodLabel = "通常償却（" + (a.method === "teiritsu" ? "定率法" : "定額法") + "）";
     html += "<tr><td>" + esc(a.name) + "</td><td>" + esc(a.acqDate) + '</td><td class="num">' + fmt(a.price) + "</td>" +
       "<td>" + (et === "lump" ? "―" : a.years + "年") + "</td><td>" + methodLabel + '</td><td class="num">' + a.ratio + "%</td>" +
@@ -1814,10 +1819,13 @@ function yenVal_(raw) {
   return { value: n, full: full, frac: Math.abs(n % 1) > 0 };
 }
 function readYen_(id, label) {
-  var r = yenVal_($(id).value);
+  var el = $(id);
+  var r = yenVal_(el.value);
   if (r.error) { alert(label + "は数字で入れてください。"); return null; }
-  if (r.empty) return 0;
-  if (r.full) alert("全角数字が含まれていたので、半角に直して読みました。");
+  if (r.empty) { el._fwFull = false; return 0; }
+  // 入力時に半角へ直した欄には変換の印（_fwFull）が付いている。その場合も全角の警告は出す（警告まで消えないように）
+  if (r.full || el._fwFull) alert("全角数字が含まれていたので、半角に直して読みました。");
+  el._fwFull = false;
   if (r.frac && !confirm(label + "に円未満の小数があります。" + Math.floor(r.value) + "円に切り捨てて進めますか？")) return null;
   return Math.floor(r.value);
 }
@@ -1876,7 +1884,9 @@ function taxAgg_() {
   (store.assets || []).forEach(function (a) {
     if (!a.disposed || a.disposed.type !== "sale") return;
     if (parseInt(a.disposed.date.slice(0, 4), 10) !== cyTax) return;
-    var t = a.tax || "10";
+    // 売却の税区分は購入時とは別に判定する（土地など購入が対象外でも売却が課税になる資産や、その逆があるため）。
+    // 処分登録で選んだ売却時の区分（disposed.tax）を優先し、保存されていない旧データだけ従来どおり購入時の区分で計算する
+    var t = (a.disposed.tax != null && a.disposed.tax !== "") ? a.disposed.tax : (a.tax || "10");
     if (t !== "10" && t !== "8") return;
     if (yd.taxRegDate && a.disposed.date < yd.taxRegDate) return;
     sales[t] += Math.round((a.disposed.price || 0) * (a.ratio == null ? 100 : a.ratio) / 100);
@@ -2123,15 +2133,23 @@ function fiscalYearKey_(dateStr) {
   var start = (parseInt(store.fiscalMonth || 12, 10) % 12) + 1; // 期首の月（決算月の翌月）
   return m >= start ? y : y - 1;
 }
-// 少額特例が使える資産かどうかを、保存値ではなく今のデータから毎回判定する。
+// 少額特例の判定で使う「取得した事業年度」のキー。300万円枠の割当（smallAlloc_）と同じ fiscalYearKey_ で統一する
+function smallYearKey_(a) { return String(fiscalYearKey_(a.acqDate)); }
+// 少額特例が使えない理由を具体的に返す（使える場合は ""）。台帳の表示でも使う。
 // 条件：取得した事業年度の申告区分が青色であること、取得価額が取得日に応じた上限（30万円／2026年4月以後は40万円）未満であること。
+// 取得した事業年度の申告区分が記録されていない場合は、青色であることが確認できないため適用しない。
 // 従業員数などの要件は、このツールのデータだけでは確認できないため自動判定には入れない（登録画面の説明文で案内する）
+function smallNgReason_(a) {
+  if (!a || a.treat !== "small") return "";
+  if (!(a.price < smallLimit_(a.acqDate))) return "取得価額が上限（" + (smallLimit_(a.acqDate) / 10000) + "万円）以上のため";
+  var yb = store.years[smallYearKey_(a)];
+  if (!yb) return "取得した事業年度の申告区分が未設定のため（その事業年度を対象年に切り替えて、設定で申告区分を選んでください）";
+  if (yb.type === "white") return "取得した事業年度が白色申告のため";
+  return "";
+}
 function smallEligible_(a) {
   if (!a || a.treat !== "small") return false;
-  if (!(a.price < smallLimit_(a.acqDate))) return false;
-  var yb = store.years[a.acqDate.slice(0, 4)];
-  var t = yb ? yb.type : Y().type;
-  return t !== "white";
+  return smallNgReason_(a) === "";
 }
 // 少額特例の300万円枠の割当（事業年度単位）。保存はせず、毎回計算し直す。
 // 資産に保存されている treat: "small" は「特例を使いたい」という希望で、実際に即時償却になるかはここで決まる。
@@ -2807,11 +2825,12 @@ function init() {
   $("asYears").value = ASSET_PRESETS[0].years;
   renderAssetJudge();
   // 金額欄（inputmode="numeric" の欄）に入力された全角数字は、その場で入力欄自体を半角に直す。
-  // 読み取り側（yenVal_）の全角警告・小数切捨て確認はそのまま残してある
+  // 変換した欄には印（_fwFull）を付け、読み取り側（readYen_）で全角の警告を出す
   document.addEventListener("input", function (ev) {
     var el = ev.target;
     if (!el || el.tagName !== "INPUT" || el.getAttribute("inputmode") !== "numeric") return;
     if (!/[０-９．]/.test(el.value)) return;
+    el._fwFull = true;
     el.value = el.value.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/．/g, ".");
   });
   $("asPrice").addEventListener("input", renderAssetJudge);
@@ -3136,16 +3155,20 @@ function exportPayeeCSV() {
     if (!yearCheck_(date)) return;
     var type = $("dpType").value;
     var price = 0;
+    var saleTax = "";
     if (type === "sale") {
       price = readYen_("dpPrice", "売却額");
       if (price === null) return;
       if (!price || price <= 0) { alert("売却額を入れてください。"); return; }
+      saleTax = $("dpTax").value;
+      if (!saleTax) { alert("売却時の消費税区分を選んでください。購入時の区分とは別に判定します（土地の売却は非課税です）。"); return; }
     }
     var lumpMsg = effTreat_(a) === "lump" ? "\n※一括償却資産です。除却しても未償却分は一括で経費にできず、3年の均等償却を続けます。売却した場合は、税務上は事業所得として扱う特例があるため、申告の際は税務署や税理士に確認してください。" : "";
     if (!confirm(a.name + "を" + (type === "sale" ? "売却" : "除却") + "として登録します。よろしいですか？" + lumpMsg)) return;
-    a.disposed = { date: date, type: type, price: price, method: $("dpMethod").value };
+    a.disposed = { date: date, type: type, price: price, method: $("dpMethod").value, tax: type === "sale" ? saleTax : undefined };
     regenAssets(); touch(); renderAll();
     $("dpPrice").value = "";
+    $("dpTax").value = "";
     alert("処分を登録しました。");
   });
   $("clearYear").addEventListener("click", function () {
