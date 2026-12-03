@@ -683,7 +683,7 @@ gtag('config', 'G-QQ4435VBMK');
       <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。</p>
       <input type="file" id="restoreJsonFile" accept=".json,application/json">
       <h3>完全バックアップ（フルセットZIP）</h3>
-      <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書と転記ガイド・支払先別集計の5つのCSVと、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
+      <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSVと、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
       <button class="btn" id="exportCsvSet">完全バックアップを書き出す</button>
       <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。</p>
       <h3>帳簿保存用CSVを読み込む（復元）</h3>
@@ -1838,7 +1838,7 @@ function exportCsvFullSet() {
   ZIP_CAPTURE = [];
   var files;
   try {
-    exportJournalCSV(); exportLedgerCSV(); exportLogCSV(); exportGuideCSV(); exportPayeeCSV();
+    exportJournalCSV(); exportLedgerCSV(); exportLogCSV(); exportFinancialCSV(); exportGuideCSV(); exportPayeeCSV();
   } finally {
     files = ZIP_CAPTURE; ZIP_CAPTURE = null;
   }
@@ -1979,6 +1979,48 @@ function guideRows() {
   });
   return rows;
 }
+function exportFinancialCSV() {
+  var ag = aggregate(), yd = Y(), y = store.currentYear;
+  var lines = [];
+  function row(a, b) { lines.push([a, b].map(csvCell).join(",")); }
+  lines.push(["【損益計算書】"].map(csvCell).join(","));
+  lines.push(["項目", "金額"].map(csvCell).join(","));
+  INCOME_ACCOUNTS.forEach(function (n) { if (ag.pl[n]) row(n, ag.pl[n]); });
+  row("収入計", ag.revenue);
+  EXPENSE_ACCOUNTS.forEach(function (n) { if (ag.pl[n.name]) row(plNameOf(n.name), ag.pl[n.name]); });
+  if (ag.pl["減価償却費"]) row("減価償却費", ag.pl["減価償却費"]);
+  row("経費計", ag.expenses);
+  row("差引金額", ag.profit);
+  row("所得金額", ag.profit);
+  if (isDouble()) {
+    lines.push([]);
+    lines.push(["【貸借対照表】"].map(csvCell).join(","));
+    lines.push(["資産の部", ""].map(csvCell).join(","));
+    lines.push(["項目", "金額"].map(csvCell).join(","));
+    var aT = 0, lT = 0;
+    function aRow(n, v) { if (v) { row(n, v); aT += v; } }
+    function lRow(n, v) { if (v) { row(n, v); lT += v; } }
+    aRow("現金", yd.opening.cash + balOf(ag.bal, "現金", "d"));
+    aRow("預金", yd.opening.bank + balOf(ag.bal, "普通預金", "d"));
+    aRow("売掛金", yd.opening.ar + balOf(ag.bal, "売掛金", "d"));
+    aRow("事業主貸", yd.opening.ownerD + balOf(ag.bal, "事業主貸", "d"));
+    FA_ACCOUNTS.forEach(function (n) { aRow(n, balOf(ag.bal, n, "d")); });
+    var accum = balOf(ag.bal, "減価償却累計額", "c");
+    if (accum) { row("減価償却累計額", -accum); aT -= accum; }
+    row("資産合計", aT);
+    lines.push(["負債・資本の部", ""].map(csvCell).join(","));
+    lines.push(["項目", "金額"].map(csvCell).join(","));
+    lRow("買掛金", yd.opening.ap + balOf(ag.bal, "買掛金", "c"));
+    lRow("未払金", yd.opening.accrued + balOf(ag.bal, "未払金", "c"));
+    lRow("預り金", yd.opening.az + balOf(ag.bal, "預り金", "c"));
+    lRow("事業主借", yd.opening.ownerC + balOf(ag.bal, "事業主借", "c"));
+    lRow("元入金", yd.opening.capital);
+    lRow("所得金額", ag.profit);
+    row("負債・資本合計", lT);
+  }
+  downloadCSV("決算書_" + y + "年.csv", lines.join("\r\n") + "\r\n");
+}
+
 function exportGuideCSV() {
   var y = store.currentYear;
   var lines = ["文言確認日：" + WORDING_DATE + "（" + y + "年分の作成コーナー公開後に合わせ直し予定）"];
