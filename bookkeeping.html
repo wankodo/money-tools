@@ -656,7 +656,6 @@ gtag('config', 'G-QQ4435VBMK');
       <input type="text" id="pmAddress" placeholder="例：東京都台東区○○ 1-2-3">
       <div class="row"><button class="btn" id="pmSave">支払先の情報を保存</button></div>
       <p class="note">支払調書の作成に使う、支払先の住所と区分を登録する場所です。マイナンバーはこのツールの対象外です。絶対に入力しないでください。マイナンバーは別途ご自身で保管し、CSVを出力した後に、各自で照合してCSVの空欄へ入力してください。</p>
-      <div class="row"><button class="btn" id="payeeCsvBtn">支払先別集計CSVをダウンロード</button></div>
       <p class="note">源泉徴収した支出のうち、支払先が入力されているものを集計しています。この数字をもとに、支払先ごとに「報酬、料金、契約金及び賞金の支払調書」を作成します。支払先は完全一致でまとめられるので、同じ相手は同じ表記で入れてください。</p>
     </div>
     <div class="card" id="bsCard">
@@ -674,24 +673,22 @@ gtag('config', 'G-QQ4435VBMK');
 
   <div class="tabpage" id="tab-io">
     <div class="card">
-      <h2>出力（CSV）</h2>
+      <h2>バックアップと出力</h2>
       <p id="exportInfo" class="note"></p>
       <p id="unsavedInfo"></p>
-      <button class="btn" id="exportJournal">帳簿保存用CSVを書き出す</button>
-      <button class="btn" id="exportLedger">総勘定元帳CSVを書き出す</button>
-      <button class="btn" id="exportLog">変更履歴CSVを書き出す</button>
-      <button class="btn btn-navy" id="exportGuide">転記ガイド付きCSVを書き出す</button>
-      <p class="note">帳簿保存用CSVは、仕訳だけのデータです。バックアップとして保管し、下の「読み込む（復元）」から続きを再開できます。ただし、票の登録・固定資産の台帳・固定費の型は含まれません。全部のバックアップには、下の完全バックアップを使ってください。</p>
-      <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。転記ガイド付きCSVは、スプレッドシートで開いて見ながら、確定申告書等作成コーナーの画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
-      <h3>帳簿保存用CSVを読み込む（復元）</h3>
-      <input type="file" id="restoreFile" accept=".csv,text/csv">
-      <p class="note">読み込んだ内容は、現在の対象年に追加されます。期首残高の行が含まれている場合は、期首残高として取り込みます。復元した収入・支出は「詳細入力」として取り込まれるため、源泉徴収の照合や支払先の集計は元に戻りません。</p>
       <h3>完全バックアップ（JSON）</h3>
-      <p class="note">票の登録・住宅ローン控除・固定資産の台帳・固定費・支払先の情報を含む、全部の年・全部のデータを1つのファイルに書き出します。端末を変えるときや、確実なバックアップにはこちらを使ってください。</p>
-      <button class="btn" id="exportJson">完全バックアップを書き出す</button>
+      <p class="note">票の登録・住宅ローン控除・固定資産の台帳・固定費・支払先の情報を含む、全部の年・全部のデータを1つのファイルに書き出します。これがこのツールの本体のバックアップです。端末を変えるときや、大事な区切りでは必ず書き出してください。</p>
+      <button class="btn btn-navy" id="exportJson">完全バックアップを書き出す</button>
       <h3>完全バックアップを読み込む（復元）</h3>
       <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。</p>
       <input type="file" id="restoreJsonFile" accept=".json,application/json">
+      <h3>CSVフルセット（人間用）</h3>
+      <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書と転記ガイド・支払先別集計の5つのCSVを、ボタン1つでまとめて書き出します。読む・見せる・提出の準備用です。ブラウザによっては、複数ファイルのダウンロードの許可を求められることがあります。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
+      <button class="btn" id="exportCsvSet">CSVフルセットを書き出す</button>
+      <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。</p>
+      <h3>帳簿保存用CSVを読み込む（復元）</h3>
+      <input type="file" id="restoreFile" accept=".csv,text/csv">
+      <p class="note">読み込んだ内容は、現在の対象年に追加されます。期首残高の行が含まれている場合は、期首残高として取り込みます。復元した収入・支出は「詳細入力」として取り込まれるため、源泉徴収の照合や支払先の集計は元に戻りません。確実な復元には、完全バックアップ（JSON）を使ってください。</p>
     </div>
 
     <div class="card">
@@ -823,7 +820,7 @@ gtag('config', 'G-QQ4435VBMK');
     </div>
     <div class="card">
       <h2>データについて</h2>
-      <p class="note">データはこの端末のブラウザの中だけに保存され、サーバーへ送信されることはありません。ただし、Safariでは長期間開いていないサイトの保存データが自動で消えることがあります。大事な区切りでは帳簿保存用CSVを書き出して、ご自身のファイルとして保管してください。</p>
+      <p class="note">データはこの端末のブラウザの中だけに保存され、サーバーへ送信されることはありません。ただし、Safariでは長期間開いていないサイトの保存データが自動で消えることがあります。大事な区切りでは完全バックアップ（JSON）を書き出して、ご自身のファイルとして保管してください。</p>
       <button class="btn btn-del" id="clearYear">この年のデータを全部消す</button>
     </div>
   </div>
@@ -1291,11 +1288,11 @@ function renderExportInfo() {
   var yd = Y();
   if (yd.lastExport) {
     var d = new Date(yd.lastExport);
-    $("exportInfo").textContent = "最終CSV書き出し日：" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    $("exportInfo").textContent = "最終書き出し日：" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   } else {
-    $("exportInfo").textContent = "最終CSV書き出し日：まだ書き出していません";
+    $("exportInfo").textContent = "最終書き出し日：まだ書き出していません";
   }
-  $("unsavedInfo").innerHTML = yd.dirty ? '<span class="unsaved">未保存のデータがあります。CSVを書き出して保管してください。</span>' : '<span class="ok">書き出し済みの状態です。</span>';
+  $("unsavedInfo").innerHTML = yd.dirty ? '<span class="unsaved">未保存のデータがあります。完全バックアップを書き出して保管してください。</span>' : '<span class="ok">書き出し済みの状態です。</span>';
 }
 function slips_() { var yd = Y(); if (!yd.slips) yd.slips = []; return yd.slips; }
 function slipTotals_() {
@@ -1781,6 +1778,10 @@ function markExported() {
   yd.dirty = false;
   save(); renderExportInfo();
 }
+function exportCsvFullSet() {
+  var fns = [exportJournalCSV, exportLedgerCSV, exportLogCSV, exportGuideCSV, exportPayeeCSV];
+  fns.forEach(function (fn, i) { setTimeout(fn, i * 600); });
+}
 function exportJournalCSV() {
   var yd = Y(), y = store.currentYear;
   var lines = ["仕訳番号,日付,借方科目,貸方科目,金額,摘要,取引先,記録日時"];
@@ -2246,7 +2247,7 @@ function init() {
     payeeMasterSave_(master);
     renderPayee();
   });
-  $("payeeCsvBtn").addEventListener("click", function () {
+function exportPayeeCSV() {
     var pa = payeeAgg_();
     var master = payeeMaster_();
     var lines = [["※「個人番号（マイナンバー）」欄は空欄で出力されます。各自で別途保管しているマイナンバーを照合のうえ、ご自身で入力してください"].map(csvCell).join(","),
@@ -2255,7 +2256,7 @@ function init() {
     pa.rows.forEach(function (r) { var m = master[r.name] || {}; lines.push([r.name, m.address || "", "", m.kubun || "", r.count, r.amount, r.wh].map(csvCell).join(",")); });
     if (pa.noPayee.count) lines.push(["（支払先が未入力）", "", "", "", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
     downloadCSV("支払調書集計_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
-  });
+}
   $("exportJson").addEventListener("click", exportJsonBackup);
   $("restoreJsonFile").addEventListener("change", function () {
     var f = $("restoreJsonFile").files[0];
@@ -2398,10 +2399,7 @@ function init() {
     regenAssets();
     save(); renderAll();
   });
-  $("exportJournal").addEventListener("click", exportJournalCSV);
-  $("exportLedger").addEventListener("click", exportLedgerCSV);
-  $("exportLog").addEventListener("click", exportLogCSV);
-  $("exportGuide").addEventListener("click", exportGuideCSV);
+  $("exportCsvSet").addEventListener("click", exportCsvFullSet);
   $("restoreFile").addEventListener("change", function () {
     var f = $("restoreFile").files[0];
     if (!f) return;
