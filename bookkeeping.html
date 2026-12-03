@@ -531,6 +531,32 @@ gtag('config', 'G-QQ4435VBMK');
   <div class="tabpage" id="tab-list">
     <div class="card">
       <h2>入力の一覧</h2>
+      <div class="frow">
+        <div>
+          <label class="flabel" for="lfFrom">日付（から）</label>
+          <input type="date" id="lfFrom">
+        </div>
+        <div>
+          <label class="flabel" for="lfTo">日付（まで）</label>
+          <input type="date" id="lfTo">
+        </div>
+      </div>
+      <div class="frow">
+        <div>
+          <label class="flabel" for="lfMin">金額（以上）</label>
+          <input type="number" id="lfMin" min="0" step="1">
+        </div>
+        <div>
+          <label class="flabel" for="lfMax">金額（以下）</label>
+          <input type="number" id="lfMax" min="0" step="1">
+        </div>
+      </div>
+      <label class="flabel" for="lfKw">キーワード（科目・摘要・支払先）</label>
+      <input type="text" id="lfKw" placeholder="例：家賃、山田太郎">
+      <div class="row">
+        <button class="btn" id="lfBtn">検索する</button>
+        <button class="btn" id="lfClear">条件をクリア</button>
+      </div>
       <p class="note">日付順に並んでいます。<span class="badge bd-ded">控除</span> の印が付いた項目は、申告のときに経費ではなく控除として自動で振り分けられます。<span class="badge bd-wh">源泉</span> の印は、金額から所得税が天引きされた収入です（金額は天引き前の総額で表示しています）。<span class="badge bd-asset">資産</span> の印は、固定資産の窓から自動で作られた仕訳です（消したいときは固定資産の窓で資産を削除してください）。</p>
       <div class="tblwrap">
         <table>
@@ -626,8 +652,11 @@ gtag('config', 'G-QQ4435VBMK');
       <p id="exportInfo" class="note"></p>
       <p id="unsavedInfo"></p>
       <button class="btn" id="exportJournal">帳簿保存用CSVを書き出す</button>
+      <button class="btn" id="exportLedger">総勘定元帳CSVを書き出す</button>
+      <button class="btn" id="exportLog">変更履歴CSVを書き出す</button>
       <button class="btn btn-navy" id="exportGuide">転記ガイド付きCSVを書き出す</button>
-      <p class="note">帳簿保存用CSVは、仕訳だけのデータです。バックアップとして保管し、下の「読み込む（復元）」から続きを再開できます。ただし、票の登録・固定資産の台帳・固定費の型は含まれません。全部のバックアップには、下の完全バックアップを使ってください。転記ガイド付きCSVは、スプレッドシートで開いて見ながら、確定申告書等作成コーナーの画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
+      <p class="note">帳簿保存用CSVは、仕訳だけのデータです。バックアップとして保管し、下の「読み込む（復元）」から続きを再開できます。ただし、票の登録・固定資産の台帳・固定費の型は含まれません。全部のバックアップには、下の完全バックアップを使ってください。</p>
+      <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。転記ガイド付きCSVは、スプレッドシートで開いて見ながら、確定申告書等作成コーナーの画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
       <h3>帳簿保存用CSVを読み込む（復元）</h3>
       <input type="file" id="restoreFile" accept=".csv,text/csv">
       <p class="note">読み込んだ内容は、現在の対象年に追加されます。期首残高の行が含まれている場合は、期首残高として取り込みます。復元した収入・支出は「詳細入力」として取り込まれるため、源泉徴収の照合や支払先の集計は元に戻りません。</p>
@@ -829,7 +858,7 @@ var IMPORT_PRESETS = [
 ];
 
 function freshYear() {
-  return { type: "blue65", opening: { cash: 0, bank: 0, capital: 0, ar: 0, ap: 0, accrued: 0, az: 0, ownerD: 0, ownerC: 0 }, entries: [], fixed: [], slips: [], loan: null, lastExport: null, dirty: false, seq: 0 };
+  return { type: "blue65", opening: { cash: 0, bank: 0, capital: 0, ar: 0, ap: 0, accrued: 0, az: 0, ownerD: 0, ownerC: 0 }, entries: [], log: [], fixed: [], slips: [], loan: null, lastExport: null, dirty: false, seq: 0 };
 }
 function loadStore() {
   try {
@@ -909,7 +938,7 @@ function sortedEntries() {
 function journalRows() {
   var out = [];
   sortedEntries().forEach(function (e) {
-    entryJournals(e).forEach(function (r) { out.push(r); });
+    entryJournals(e).forEach(function (r) { r.seq = e.seq; r.payee = e.payee || ""; r.recAt = e.recAt || ""; out.push(r); });
   });
   return out;
 }
@@ -992,7 +1021,23 @@ function badgesFor(e) {
   return s;
 }
 function renderList() {
-  var list = sortedEntries();
+  var allEntries = sortedEntries();
+  var fFrom = $("lfFrom") ? $("lfFrom").value : "";
+  var fTo = $("lfTo") ? $("lfTo").value : "";
+  var fMin = $("lfMin") ? $("lfMin").value : "";
+  var fMax = $("lfMax") ? $("lfMax").value : "";
+  var fKw = $("lfKw") ? $("lfKw").value.trim() : "";
+  var list = allEntries.filter(function (e) {
+    if (fFrom && e.date < fFrom) return false;
+    if (fTo && e.date > fTo) return false;
+    if (fMin !== "" && e.amount < parseInt(fMin, 10)) return false;
+    if (fMax !== "" && e.amount > parseInt(fMax, 10)) return false;
+    if (fKw) {
+      var hay = (e.account || "") + " " + (e.debit || "") + " " + (e.credit || "") + " " + (e.memo || "") + " " + (e.payee || "");
+      if (hay.indexOf(fKw) < 0) return false;
+    }
+    return true;
+  });
   var html = "";
   list.forEach(function (e) {
     var kind, item;
@@ -1008,10 +1053,12 @@ function renderList() {
   });
   if (!list.length) html = '<tr><td colspan="7" class="note">まだ入力がありません。</td></tr>';
   $("entryBody").innerHTML = html;
-  $("entryCount").textContent = "全" + list.length + "件";
+  $("entryCount").textContent = "全" + allEntries.length + "件" + (list.length !== allEntries.length ? "（絞り込み中 " + list.length + "件）" : "");
   Array.prototype.forEach.call(document.querySelectorAll("[data-del]"), function (b) {
     b.addEventListener("click", function () {
       var yd = Y();
+      var delT = yd.entries.filter(function (e) { return e.id === b.getAttribute("data-del"); })[0];
+      if (delT) logDel_(yd, delT);
       yd.entries = yd.entries.filter(function (e) { return e.id !== b.getAttribute("data-del"); });
       touch(); renderAll();
     });
@@ -1373,6 +1420,25 @@ function restoreJsonBackup(text) {
   alert("完全バックアップから復元しました。");
 }
 
+function nowIso_() { return new Date().toISOString(); }
+function logSummary_(e) {
+  if (!e) return "";
+  var head = e.kind === "manual" ? (e.debit + "／" + e.credit) : e.account;
+  return head + " " + (e.amount || 0).toLocaleString("ja-JP") + "円" + (e.memo ? " " + e.memo : "") + (e.payee ? "（支払先：" + e.payee + "）" : "") + ((e.wh || 0) > 0 ? "（源泉 " + e.wh.toLocaleString("ja-JP") + "円）" : "");
+}
+function logAdd_(yd, e) { if (!yd.log) yd.log = []; yd.log.push({ ts: nowIso_(), act: "追加", seq: e.seq, date: e.date, summary: logSummary_(e) }); }
+function logDel_(yd, e) { if (!yd.log) yd.log = []; yd.log.push({ ts: nowIso_(), act: "削除", seq: e.seq, date: e.date, summary: logSummary_(e) }); }
+function regEntry_(yd, e) { e.recAt = nowIso_(); yd.entries.push(e); logAdd_(yd, e); return e; }
+function genEntry_(yd, e) { e.recAt = nowIso_(); yd.entries.push(e); return e; }
+function exportLogCSV() {
+  var yd = Y(), y = store.currentYear;
+  var lines = ["記録日時,操作,仕訳番号,取引日,内容"];
+  (yd.log || []).forEach(function (g) {
+    lines.push([g.ts, g.act, (g.seq != null ? g.seq + 1 : ""), g.date || "", g.summary || ""].map(csvCell).join(","));
+  });
+  downloadCSV("変更履歴_" + y + "年.csv", lines.join("\r\n") + "\r\n");
+}
+
 function renderAll() {
   renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips(); renderLoan(); renderAz(); renderPayee();
   var yd = Y();
@@ -1401,10 +1467,10 @@ function regenFixed() {
       var biz = Math.round(f.amount * f.split / 100);
       var priv = f.amount - biz;
       if (biz > 0) {
-        yd.entries.push({ id: uid(), seq: yd.seq++, date: date, kind: "expense", account: f.account, amount: biz, method: f.method, memo: (f.memo || "") + (f.split < 100 ? "（事業分" + f.split + "%）" : ""), source: "fixed", fixedId: f.id });
+        genEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "expense", account: f.account, amount: biz, method: f.method, memo: (f.memo || "") + (f.split < 100 ? "（事業分" + f.split + "%）" : ""), source: "fixed", fixedId: f.id });
       }
       if (priv > 0) {
-        yd.entries.push({ id: uid(), seq: yd.seq++, date: date, kind: "expense", account: "事業主貸", amount: priv, method: f.method, memo: (f.memo || "") + "（家事分）", source: "fixed", fixedId: f.id });
+        genEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "expense", account: "事業主貸", amount: priv, method: f.method, memo: (f.memo || "") + "（家事分）", source: "fixed", fixedId: f.id });
       }
     }
   });
@@ -1531,18 +1597,18 @@ function regenAssets() {
     if (a.treat === "small") {
       if (acqYear === year) {
         var s0 = depSchedule(a)[0];
-        if (s0.biz > 0) yd.entries.push({ id: uid(), seq: yd.seq++, date: a.acqDate, kind: "expense", account: "減価償却費", amount: s0.biz, method: a.payment, memo: a.name + "（少額特例で即時償却）", source: "asset", assetId: a.id });
-        if (s0.priv > 0) yd.entries.push({ id: uid(), seq: yd.seq++, date: a.acqDate, kind: "expense", account: "事業主貸", amount: s0.priv, method: a.payment, memo: a.name + "（少額特例で即時償却・家事分）", source: "asset", assetId: a.id });
+        if (s0.biz > 0) genEntry_(yd, { id: uid(), seq: yd.seq++, date: a.acqDate, kind: "expense", account: "減価償却費", amount: s0.biz, method: a.payment, memo: a.name + "（少額特例で即時償却）", source: "asset", assetId: a.id });
+        if (s0.priv > 0) genEntry_(yd, { id: uid(), seq: yd.seq++, date: a.acqDate, kind: "expense", account: "事業主貸", amount: s0.priv, method: a.payment, memo: a.name + "（少額特例で即時償却・家事分）", source: "asset", assetId: a.id });
       }
       return;
     }
     if (acqYear === year) {
-      yd.entries.push({ id: uid(), seq: yd.seq++, date: a.acqDate, kind: "manual", debit: a.account, credit: METHOD_OUT[a.payment], amount: a.price, memo: a.name + "（取得）", source: "asset", assetId: a.id });
+      genEntry_(yd, { id: uid(), seq: yd.seq++, date: a.acqDate, kind: "manual", debit: a.account, credit: METHOD_OUT[a.payment], amount: a.price, memo: a.name + "（取得）", source: "asset", assetId: a.id });
     }
     depSchedule(a).forEach(function (s) {
       if (s.year !== year) return;
-      if (s.biz > 0) yd.entries.push({ id: uid(), seq: yd.seq++, date: year + "-12-31", kind: "manual", debit: "減価償却費", credit: "減価償却累計額", amount: s.biz, memo: a.name + "の減価償却", source: "asset", assetId: a.id });
-      if (s.priv > 0) yd.entries.push({ id: uid(), seq: yd.seq++, date: year + "-12-31", kind: "manual", debit: "事業主貸", credit: "減価償却累計額", amount: s.priv, memo: a.name + "の減価償却（家事分）", source: "asset", assetId: a.id });
+      if (s.biz > 0) genEntry_(yd, { id: uid(), seq: yd.seq++, date: year + "-12-31", kind: "manual", debit: "減価償却費", credit: "減価償却累計額", amount: s.biz, memo: a.name + "の減価償却", source: "asset", assetId: a.id });
+      if (s.priv > 0) genEntry_(yd, { id: uid(), seq: yd.seq++, date: year + "-12-31", kind: "manual", debit: "事業主貸", credit: "減価償却累計額", amount: s.priv, memo: a.name + "の減価償却（家事分）", source: "asset", assetId: a.id });
     });
   });
 }
@@ -1588,15 +1654,54 @@ function markExported() {
 }
 function exportJournalCSV() {
   var yd = Y(), y = store.currentYear;
-  var lines = ["日付,借方科目,貸方科目,金額,摘要"];
-  if (yd.opening.cash > 0) lines.push([y + "-01-01", "現金", "元入金", yd.opening.cash, "期首残高"].map(csvCell).join(","));
-  if (yd.opening.bank > 0) lines.push([y + "-01-01", "普通預金", "元入金", yd.opening.bank, "期首残高"].map(csvCell).join(","));
+  var lines = ["仕訳番号,日付,借方科目,貸方科目,金額,摘要,取引先,記録日時"];
+  if (yd.opening.cash > 0) lines.push(["", y + "-01-01", "現金", "元入金", yd.opening.cash, "期首残高", "", ""].map(csvCell).join(","));
+  if (yd.opening.bank > 0) lines.push(["", y + "-01-01", "普通預金", "元入金", yd.opening.bank, "期首残高", "", ""].map(csvCell).join(","));
   journalRows().forEach(function (r) {
-    lines.push([r.date, r.debit, r.credit, r.amount, r.memo || ""].map(csvCell).join(","));
+    lines.push([(r.seq != null ? r.seq + 1 : ""), r.date, r.debit, r.credit, r.amount, r.memo || "", r.payee || "", r.recAt || ""].map(csvCell).join(","));
   });
   downloadCSV("帳簿_" + y + "年.csv", lines.join("\r\n") + "\r\n");
   markExported();
 }
+var CREDIT_NORMAL = ["買掛金", "未払金", "預り金", "事業主借", "元入金", "減価償却累計額"];
+function exportLedgerCSV() {
+  var y = store.currentYear;
+  var rows = journalRows();
+  var o = Y().opening;
+  var openMap = {};
+  openMap["現金"] = { amt: o.cash || 0, cn: false };
+  openMap["普通預金"] = { amt: o.bank || 0, cn: false };
+  openMap["売掛金"] = { amt: o.ar || 0, cn: false };
+  openMap["買掛金"] = { amt: o.ap || 0, cn: true };
+  openMap["未払金"] = { amt: o.accrued || 0, cn: true };
+  openMap["預り金"] = { amt: o.az || 0, cn: true };
+  openMap["事業主貸"] = { amt: o.ownerD || 0, cn: false };
+  openMap["事業主借"] = { amt: o.ownerC || 0, cn: true };
+  openMap["元入金"] = { amt: o.capital || 0, cn: true };
+
+  var accounts = [];
+  rows.forEach(function (r) { if (accounts.indexOf(r.debit) < 0) accounts.push(r.debit); if (accounts.indexOf(r.credit) < 0) accounts.push(r.credit); });
+  Object.keys(openMap).forEach(function (k) { if (openMap[k].amt && accounts.indexOf(k) < 0) accounts.push(k); });
+  var lines = [];
+  accounts.forEach(function (acc) {
+    var cn = CREDIT_NORMAL.indexOf(acc) >= 0 || INCOME_ACCOUNTS.indexOf(acc) >= 0;
+    var bal = 0;
+    lines.push(["【" + acc + "】"].map(csvCell).join(","));
+    lines.push(["日付", "相手科目", "借方金額", "貸方金額", "残高", "摘要"].map(csvCell).join(","));
+    var om = openMap[acc];
+    if (om && om.amt) {
+      bal = om.amt;
+      lines.push([y + "-01-01", "期首残高", om.cn ? "" : om.amt, om.cn ? om.amt : "", bal, "期首残高"].map(csvCell).join(","));
+    }
+    rows.forEach(function (r) {
+      if (r.debit === acc) { bal += cn ? -r.amount : r.amount; lines.push([r.date, r.credit, r.amount, "", bal, r.memo || ""].map(csvCell).join(",")); }
+      else if (r.credit === acc) { bal += cn ? r.amount : -r.amount; lines.push([r.date, r.debit, "", r.amount, bal, r.memo || ""].map(csvCell).join(",")); }
+    });
+    lines.push([]);
+  });
+  downloadCSV("総勘定元帳_" + y + "年.csv", lines.join("\r\n") + "\r\n");
+}
+
 function guideRows() {
   var ag = aggregate();
   var rows = [];
@@ -1849,9 +1954,9 @@ function execImport() {
   importState.drafts.forEach(function (d) {
     if (!d.checked) return;
     if (d.kind === "journal") {
-      yd.entries.push({ id: uid(), seq: yd.seq++, date: d.date, kind: "manual", debit: d.debit, credit: d.credit, amount: d.amount, memo: d.memo, source: "import" });
+      regEntry_(yd, { id: uid(), seq: yd.seq++, date: d.date, kind: "manual", debit: d.debit, credit: d.credit, amount: d.amount, memo: d.memo, source: "import" });
     } else {
-      yd.entries.push({ id: uid(), seq: yd.seq++, date: d.date, kind: d.kind, account: d.account, amount: d.amount, method: "bank", memo: d.memo, source: "import" });
+      regEntry_(yd, { id: uid(), seq: yd.seq++, date: d.date, kind: d.kind, account: d.account, amount: d.amount, method: "bank", memo: d.memo, source: "import" });
     }
     n++;
   });
@@ -1877,7 +1982,7 @@ function restoreJournal(text) {
       capSum += amount; openingAdded++;
       continue;
     }
-    yd.entries.push({ id: uid(), seq: yd.seq++, date: date, kind: "manual", debit: debit, credit: credit, amount: amount, memo: memo, source: "restore" });
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "manual", debit: debit, credit: credit, amount: amount, memo: memo, source: "restore" });
     added++;
   }
   if (capSum > 0) yd.opening.capital += capSum;
@@ -2033,6 +2138,11 @@ function init() {
     touch(); renderAll();
     alert(prev + "年の期末残高を繰り越しました。");
   });
+  $("lfBtn").addEventListener("click", function () { renderList(); });
+  $("lfClear").addEventListener("click", function () {
+    $("lfFrom").value = ""; $("lfTo").value = ""; $("lfMin").value = ""; $("lfMax").value = ""; $("lfKw").value = "";
+    renderList();
+  });
   $("inAdd").addEventListener("click", function () {
     var amount = parseInt($("inAmount").value, 10);
     if (!$("inDate").value) { alert("日付を入れてください。"); return; }
@@ -2044,7 +2154,7 @@ function init() {
       if (wh >= amount) { alert("源泉徴収額は金額より小さくしてください。"); return; }
     }
     var yd = Y();
-    yd.entries.push({ id: uid(), seq: yd.seq++, date: $("inDate").value, kind: "income", account: $("inAccount").value, amount: amount, method: $("inMethod").value, memo: $("inMemo").value.trim(), wh: wh, source: "simple" });
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("inDate").value, kind: "income", account: $("inAccount").value, amount: amount, method: $("inMethod").value, memo: $("inMemo").value.trim(), wh: wh, source: "simple" });
     touch(); renderAll();
     $("inAmount").value = ""; $("inMemo").value = ""; $("inWh").value = "";
   });
@@ -2059,7 +2169,7 @@ function init() {
       if (ewh2 >= amount) { alert("源泉徴収額は金額より小さくしてください。"); return; }
     }
     var yd = Y();
-    yd.entries.push({ id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "expense", account: $("exAccount").value, amount: amount, method: $("exMethod").value, memo: $("exMemo").value.trim(), wh: ewh2, payee: $("exPayee").value.trim(), source: "simple" });
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "expense", account: $("exAccount").value, amount: amount, method: $("exMethod").value, memo: $("exMemo").value.trim(), wh: ewh2, payee: $("exPayee").value.trim(), source: "simple" });
     touch(); renderAll();
     $("exAmount").value = ""; $("exMemo").value = ""; $("exWh").value = ""; $("exPayee").value = "";
   });
@@ -2081,7 +2191,7 @@ function init() {
     if (!amount || amount <= 0) { alert("金額を入れてください。"); return; }
     if ($("mnDebit").value === $("mnCredit").value) { alert("借方と貸方に同じ項目は選べません。"); return; }
     var yd = Y();
-    yd.entries.push({ id: uid(), seq: yd.seq++, date: $("mnDate").value, kind: "manual", debit: $("mnDebit").value, credit: $("mnCredit").value, amount: amount, memo: $("mnMemo").value.trim(), source: "manual" });
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("mnDate").value, kind: "manual", debit: $("mnDebit").value, credit: $("mnCredit").value, amount: amount, memo: $("mnMemo").value.trim(), source: "manual" });
     touch(); renderAll();
     $("mnAmount").value = ""; $("mnMemo").value = "";
   });
@@ -2114,8 +2224,8 @@ function init() {
     var yd = Y();
     if (judge === "immediate") {
       var biz = Math.round(price * ratio / 100), priv = price - biz;
-      if (biz > 0) yd.entries.push({ id: uid(), seq: yd.seq++, date: date, kind: "expense", account: "消耗品費", amount: biz, method: payment, memo: name + "（10万円未満のため即時経費）", source: "simple" });
-      if (priv > 0) yd.entries.push({ id: uid(), seq: yd.seq++, date: date, kind: "expense", account: "事業主貸", amount: priv, method: payment, memo: name + "（家事分）", source: "simple" });
+      if (biz > 0) regEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "expense", account: "消耗品費", amount: biz, method: payment, memo: name + "（10万円未満のため即時経費）", source: "simple" });
+      if (priv > 0) regEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "expense", account: "事業主貸", amount: priv, method: payment, memo: name + "（家事分）", source: "simple" });
       touch(); renderAll();
       alert("10万円未満のため、資産ではなく「消耗品費」の支出として記録しました。");
       $("asName").value = ""; $("asPrice").value = ""; renderAssetJudge();
@@ -2139,6 +2249,8 @@ function init() {
     save(); renderAll();
   });
   $("exportJournal").addEventListener("click", exportJournalCSV);
+  $("exportLedger").addEventListener("click", exportLedgerCSV);
+  $("exportLog").addEventListener("click", exportLogCSV);
   $("exportGuide").addEventListener("click", exportGuideCSV);
   $("restoreFile").addEventListener("change", function () {
     var f = $("restoreFile").files[0];
