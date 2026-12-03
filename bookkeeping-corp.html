@@ -215,12 +215,11 @@ gtag('config', 'G-QQ4435VBMK');
         <label class="flabel" for="fiscalMonthSel">決算月</label>
         <select id="fiscalMonthSel"></select>
       </div>
-      <div style="display:none">
+      <div>
         <label class="flabel" for="typeSel">申告のタイプ</label>
         <select id="typeSel">
-          <option value="blue65">青色申告（65万円控除）</option>
-          <option value="blue55">青色申告（55万円控除）</option>
-          <option value="blue10">青色申告（10万円控除）</option>
+          <option value="">未選択（選んでください）</option>
+          <option value="blue65">青色申告</option>
           <option value="white">白色申告</option>
         </select>
       </div>
@@ -675,6 +674,7 @@ gtag('config', 'G-QQ4435VBMK');
   </div>
 
   <div class="tabpage" id="tab-summary">
+    <div id="smallWarn"></div>
     <div class="card">
       <h2>集計（損益計算書の形）</h2>
       <div class="tblwrap">
@@ -1050,7 +1050,7 @@ var IMPORT_PRESETS = [
 ];
 
 function freshYear() {
-  return { type: "blue65", opening: { cash: 0, bank: 0, capital: 0, ar: 0, ap: 0, accrued: 0, az: 0, ownerD: 0, ownerC: 0, retained: 0 }, entries: [], log: [], fixed: [], slips: [], loan: null, lastExport: null, dirty: false, seq: 0, taxMode: "exempt", taxRegDate: "", taxBiz: "5" };
+  return { type: null, opening: { cash: 0, bank: 0, capital: 0, ar: 0, ap: 0, accrued: 0, az: 0, ownerD: 0, ownerC: 0, retained: 0 }, entries: [], log: [], fixed: [], slips: [], loan: null, lastExport: null, dirty: false, seq: 0, taxMode: "exempt", taxRegDate: "", taxBiz: "5" };
 }
 // 保存データの正規化（旧形式の移行と不足項目の補完）。localStorage の読み込みと、バックアップ（JSON）の復元の両方で使う。
 // 保存済みの値は書き換えず、足りないものだけを補う。旧形式の資産は、扱い（即時償却・一括償却など）が method に入っているので treat へ移す
@@ -1195,7 +1195,9 @@ function renderSummary() {
 function renderTypeNote() {
   var t = Y().type;
   var msg = "";
-  if (t === "blue65" || t === "blue55") {
+  if (t !== "blue65" && t !== "blue55" && t !== "blue10" && t !== "white") {
+    msg = "申告のタイプが未選択です。上の「申告のタイプ」で選んでください。未選択の間は、少額特例（少額減価償却資産の特例）は適用されず、通常償却で計算されます。";
+  } else if (t === "blue65" || t === "blue55") {
     msg = "法人向けの帳簿です。損益計算書と貸借対照表の両方を集計し、決算書と法人税申告書への転記ガイドを出します。税額計算そのもの（別表四の申告調整など）は行いません。";
   } else if (t === "blue10") {
     msg = "10万円控除は簡易な帳簿で申告するタイプです。収支内訳書の形（損益のみ）で集計します。";
@@ -1369,8 +1371,11 @@ function renderFixed() {
   });
 }
 function renderAssetJudge() {
-  var price = parseInt($("asPrice").value, 10);
   var jEl = $("asJudge"), cEl = $("asChoice");
+  var pr = yenVal_($("asPrice").value);
+  if (pr.empty) { jEl.textContent = ""; cEl.innerHTML = ""; return; }
+  if (pr.error) { jEl.textContent = "取得価額は数字（カンマ可）で入れてください。"; cEl.innerHTML = ""; return; }
+  var price = Math.floor(pr.value);
   if (!price || price <= 0) { jEl.textContent = ""; cEl.innerHTML = ""; return; }
   var dateStr = $("asDate").value || "";
   var j = assetJudge(price, dateStr);
@@ -1379,13 +1384,19 @@ function renderAssetJudge() {
     jEl.textContent = "10万円未満なので、買った年に全額を経費にできます。登録すると「消耗品費」の支出として記録します（資産台帳には残りません）。";
     cEl.innerHTML = "";
   } else if (j === "choice-lump") {
-    jEl.textContent = "10万円以上20万円未満の資産です。経費への分け方を選んでください。";
-    cEl.innerHTML = '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="lump"> 一括償却（3年間で均等に分ける。月割りなし）</label>' +
+    var lt = Y().type;
+    var lBlue = (lt === "blue65" || lt === "blue55" || lt === "blue10");
+    jEl.textContent = "10万円以上20万円未満の資産です。経費への分け方を選んでください。" + (lBlue ? "青色申告の少額特例も選べます。" : lt === "white" ? "" : "申告区分が未選択のため、少額特例は選べません。");
+    cEl.innerHTML = (lBlue ? '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="small"> 少額特例で、買った年に全額を経費にする（合計300万円まで）</label>' : "") +
+      '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="lump"> 一括償却（3年間で均等に分ける。月割りなし）</label>' +
       '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="normal" checked> 通常の償却（耐用年数で分ける）</label>';
   } else if (j === "choice-small") {
     jEl.textContent = "20万円以上" + limTxt + "未満で、青色申告の少額特例が使えます（常時使用する従業員が400人以下の事業者が対象です）。経費への分け方を選んでください。特例が使えるのは事業年度の合計300万円までで、取得日順に配分されます。";
     cEl.innerHTML = '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="small"> 少額特例で、買った年に全額を経費にする（事業年度の合計300万円まで）</label>' +
       '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="normal" checked> 通常の償却（耐用年数で分ける）</label>';
+  } else if (j === "normal-nontype") {
+    jEl.textContent = "申告区分が未選択のため、少額特例は選べません（通常の償却になります）。少額特例を使いたい場合は、先に画面上の「申告のタイプ」で青色申告を選んでください。";
+    cEl.innerHTML = "";
   } else if (j === "normal-white") {
     jEl.textContent = "白色申告では少額特例が使えないため、通常の償却（耐用年数で分割）になります。";
     cEl.innerHTML = "";
@@ -1410,12 +1421,17 @@ function renderAssets() {
     if (a.treat === "small" && parseInt(a.acqDate.slice(0, 4), 10) === cy) { smallWish += a.price; if (alloc[a.id]) smallApplied += a.price; }
     var methodLabel;
     if (a.disposed) methodLabel = (a.disposed.type === "sale" ? "売却済み" : "除却済み") + "（" + a.disposed.date + "）";
+    var dtaxHtml = "";
+    if (a.disposed && a.disposed.type === "sale" && (a.disposed.tax == null || a.disposed.tax === "")) {
+      dtaxHtml = '<br><span class="note">売却時区分未選択（購入時区分で計算中）</span> ' +
+        '<select data-dtax="' + a.id + '"><option value="">売却時の消費税区分を選んで補正</option><option value="10">課税 10%</option><option value="8">課税 8%</option><option value="out">対象外・非課税</option></select>';
+    }
     else if (et === "lump") methodLabel = "一括償却";
     else if (et === "small") methodLabel = "少額特例（即時）";
     else if (a.treat === "small") methodLabel = smallEligible_(a) ? "通常償却（少額特例の事業年度枠を超えたため）" : "通常償却（少額特例の適用条件を満たさないため：" + smallNgReason_(a) + "）";
     else methodLabel = "通常償却（" + (a.method === "teiritsu" ? "定率法" : "定額法") + "）";
     html += "<tr><td>" + esc(a.name) + "</td><td>" + esc(a.acqDate) + '</td><td class="num">' + fmt(a.price) + "</td>" +
-      "<td>" + (et === "lump" ? "―" : a.years + "年") + "</td><td>" + methodLabel + '</td><td class="num">' + a.ratio + "%</td>" +
+      "<td>" + (et === "lump" ? "―" : a.years + "年") + "</td><td>" + methodLabel + dtaxHtml + '</td><td class="num">' + a.ratio + "%</td>" +
       '<td class="num">' + (cur ? fmt(cur.dep) + (a.ratio < 100 ? "<br>（経費 " + fmt(cur.biz) + "）" : "") : "―") + "</td>" +
       '<td class="num">' + (a.disposed ? "―" : fmt(bal)) + "</td>" +
       '<td><button class="btn btn-del btn-sm" data-as-del="' + a.id + '">削除</button>' +
@@ -1439,6 +1455,14 @@ function renderAssets() {
     b.addEventListener("click", function () {
       var a = (store.assets || []).filter(function (x) { return x.id === b.getAttribute("data-as-lump"); })[0];
       if (a) { a.treat = "lump"; regenAssets(); touch(); renderAll(); }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-dtax]"), function (sel) {
+    sel.addEventListener("change", function () {
+      var a = (store.assets || []).filter(function (x) { return x.id === sel.getAttribute("data-dtax"); })[0];
+      if (!a || !a.disposed) return;
+      if (sel.value) a.disposed.tax = sel.value; else delete a.disposed.tax;
+      touch(); renderAll();
     });
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-as-del]"), function (b) {
@@ -1780,7 +1804,7 @@ function restoreJsonBackup(text) {
   var data = null;
   try { data = JSON.parse(String(text).replace(/^\ufeff/, "")); } catch (e) {}
   if (!data || data.app !== "bookkeeping-tool-corp" || !data.store || !data.store.years) { alert("このツールのバックアップではないようです。"); return; }
-  if (!confirm("今のデータを、バックアップの内容で上書きします。よろしいですか？")) return;
+  if (!confirm("今のデータを、バックアップの内容で上書きします。\n支払先・従業員のマスターもバックアップの内容で置き換わります（古いバックアップに項目が無い場合は空になります）。よろしいですか？")) return;
   store = normalizeStore_(data.store);
   // 支払先・従業員のマスター類もバックアップの内容で一貫して置き換える（古いバックアップで項目自体が無い場合は空にする）
   payeeMasterSave_(data.payees || []);
@@ -1814,6 +1838,8 @@ function yenVal_(raw) {
   if (!s) return { empty: true };
   var full = /[０-９．]/.test(s);
   var conv = s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/．/g, ".").replace(/[，、,]/g, "");
+  // "1e3"（指数）や "0x10"（16進）のような、Number() が黙って解釈してしまう書き方は金額として受理しない
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(conv)) return { error: true };
   var n = Number(conv);
   if (isNaN(n)) return { error: true };
   return { value: n, full: full, frac: Math.abs(n % 1) > 0 };
@@ -1839,10 +1865,11 @@ function yearCheck_(dateStr) {
   store.currentYear = dy;
   var ys = $("yearSel");
   if (ys) ys.value = dy;
-  Y(); save();
+  // 年を切り替えたら、その年の資産仕訳（取得・償却・処分）も作り直す。通常の年切替（yearSel の change）と同じ処理にそろえる
+  Y(); regenAssets(); save();
   return true;
 }
-var SIMPLE_RATES = { "1": 0.9, "2": 0.8, "3": 0.7, "4": 0.6, "5": 0.5, "6": 0.4 };
+var SIMPLE_RATES = { "1": 9, "2": 8, "3": 7, "4": 6, "5": 5, "6": 4 }; // みなし仕入率×10の整数（浮動小数点誤差を避けるため整数で持つ）
 var EXP_TAX_OUT = ["役員報酬", "給料手当", "法定福利費", "租税公課", "支払利息", "損害保険料", "減価償却費", "貸倒金", "法人税等"];
 function taxMode_() { return Y().taxMode || "exempt"; }
 function taxDefaultFor(kind, account) {
@@ -1905,8 +1932,8 @@ function taxAgg_() {
   var mode = taxMode_();
   var credit = 0;
   if (mode === "general") credit = pTax;
-  else if (mode === "simple") credit = Math.floor(sTax * SIMPLE_RATES[yd.taxBiz || "5"]);
-  else if (mode === "niwari") credit = Math.floor(sTax * 0.8);
+  else if (mode === "simple") credit = Math.floor(sTax * SIMPLE_RATES[yd.taxBiz || "5"] / 10);
+  else if (mode === "niwari") credit = Math.floor(sTax * 8 / 10);
   var payRaw = sTax - credit;
   var payNational, payLocal, payTotal;
   if (payRaw >= 0) {
@@ -1928,7 +1955,7 @@ function renderTax() {
   if (mode === "exempt") { card.style.display = "none"; return; }
   card.style.display = "";
   var ta = taxAgg_();
-  var modeName = mode === "general" ? "原則課税" : mode === "simple" ? "簡易課税（みなし仕入率 " + Math.round(SIMPLE_RATES[Y().taxBiz || "5"] * 100) + "%）" : "2割特例";
+  var modeName = mode === "general" ? "原則課税" : mode === "simple" ? "簡易課税（みなし仕入率 " + (SIMPLE_RATES[Y().taxBiz || "5"] * 10) + "%）" : "2割特例";
   function row(k, v) { return "<tr><td>" + k + '</td><td class="num">' + fmt(v) + "</td></tr>"; }
   var h = "";
   h += row("課税売上（10%・税込）", ta.sales["10"]);
@@ -1954,6 +1981,7 @@ function renderTax() {
 }
 
 function renderAll() {
+  renderSmallWarn_();
   renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips(); renderLoan(); renderAz(); renderPayee();
   var yd = Y();
   $("opCash").value = yd.opening.cash || "";
@@ -1966,7 +1994,7 @@ function renderAll() {
   $("opOwnerD").value = yd.opening.ownerD || "";
   $("opOwnerC").value = yd.opening.ownerC || "";
   $("opRetained").value = yd.opening.retained || "";
-  $("typeSel").value = yd.type;
+  $("typeSel").value = yd.type || "";
   $("taxModeSel").value = yd.taxMode || "exempt";
   $("taxRegDate").value = yd.taxRegDate || "";
   $("taxBizSel").value = yd.taxBiz || "5";
@@ -2123,7 +2151,12 @@ function smallLimit_(dateStr) { return (dateStr && dateStr >= "2026-04-01") ? 40
 function assetJudge(price, dateStr) {
   if (price < 100000) return "immediate";
   if (price < 200000) return "choice-lump";
-  if (price < smallLimit_(dateStr)) return Y().type !== "white" ? "choice-small" : "normal-white";
+  if (price < smallLimit_(dateStr)) {
+    var jt = Y().type;
+    if (jt === "white") return "normal-white";
+    if (jt === "blue65" || jt === "blue55" || jt === "blue10") return "choice-small";
+    return "normal-nontype";
+  }
   return "normal";
 }
 // 決算月から事業年度のキーを求める。返り値は「その事業年度が始まった年」。
@@ -2145,11 +2178,43 @@ function smallNgReason_(a) {
   var yb = store.years[smallYearKey_(a)];
   if (!yb) return "取得した事業年度の申告区分が未設定のため（その事業年度を対象年に切り替えて、設定で申告区分を選んでください）";
   if (yb.type === "white") return "取得した事業年度が白色申告のため";
+  if (yb.type !== "blue65" && yb.type !== "blue55" && yb.type !== "blue10") return "取得した事業年度の申告区分が未選択のため（その事業年度を対象年に切り替えて、設定で申告区分を選んでください）";
   return "";
 }
 function smallEligible_(a) {
   if (!a || a.treat !== "small") return false;
   return smallNgReason_(a) === "";
+}
+// 申告区分が決まっておらず、少額特例が効くかどうか判定できない資産（集計タブの警告バナー用）
+function smallUnknownAssets_() {
+  return (store.assets || []).filter(function (a) {
+    if (!a || a.treat !== "small") return false;
+    var yb = store.years[smallYearKey_(a)];
+    if (!yb) return true;
+    return yb.type !== "blue65" && yb.type !== "blue55" && yb.type !== "blue10" && yb.type !== "white";
+  });
+}
+function renderSmallWarn_() {
+  var el = $("smallWarn");
+  if (!el) return;
+  var list = smallUnknownAssets_();
+  if (!list.length) { el.innerHTML = ""; return; }
+  var years = [];
+  list.forEach(function (a) { var y = smallYearKey_(a); if (years.indexOf(y) < 0) years.push(y); });
+  el.innerHTML = '<div style="border:2px solid #c0392b;background:#fdf0ef;border-radius:8px;padding:10px 14px;margin-bottom:12px">' +
+    "<strong>注意：少額特例が適用できるか判定できない資産があります。</strong><br>" +
+    "取得した事業年度の申告区分が未選択のため、いまは少額特例を使わず通常償却で計算しています（集計の数字が変わっている可能性があります）。対象の年に切り替えて申告区分を選ぶと、正しく判定されます。" +
+    years.map(function (y) { return ' <button class="btn btn-ghost btn-sm" data-goto-year="' + y + '">' + y + "年に切り替えて申告区分を選ぶ</button>"; }).join("") +
+    "</div>";
+  Array.prototype.forEach.call(el.querySelectorAll("[data-goto-year]"), function (b) {
+    b.addEventListener("click", function () {
+      store.currentYear = b.getAttribute("data-goto-year");
+      var ys = $("yearSel");
+      if (ys) ys.value = store.currentYear;
+      Y(); regenAssets(); save(); renderAll();
+      if (window.scrollTo) window.scrollTo(0, 0);
+    });
+  });
 }
 // 少額特例の300万円枠の割当（事業年度単位）。保存はせず、毎回計算し直す。
 // 資産に保存されている treat: "small" は「特例を使いたい」という希望で、実際に即時償却になるかはここで決まる。
@@ -2847,7 +2912,7 @@ function init() {
     Y(); regenAssets(); save(); renderAll();
   });
   $("typeSel").addEventListener("change", function () {
-    Y().type = $("typeSel").value;
+    Y().type = $("typeSel").value || null;
     touch(); renderAll(); renderAssetJudge();
   });
   Array.prototype.forEach.call(document.querySelectorAll("#tabBar button"), function (b) {
@@ -3021,6 +3086,7 @@ function exportPayeeCSV() {
     var yd = Y();
     if (acct === "__ar") {
       if ($("inWh").value.trim() !== "") { alert("この種別では源泉徴収額は使えません。"); return; }
+      if ($("inMethod").value === "credit") { alert("この種別では「掛け（あとで入金）」は選べません。受け取り方法は現金か銀行を選んでください。"); return; }
       if (!yearCheck_($("inDate").value)) return;
       yd = Y();
       var debitS = $("inMethod").value === "cash" ? "現金" : "普通預金";
@@ -3051,6 +3117,7 @@ function exportPayeeCSV() {
     var yd = Y();
     if (acct === "__ap") {
       if ($("exWh").value.trim() !== "") { alert("この種別では源泉徴収額は使えません。"); return; }
+      if ($("exMethod").value === "credit" || $("exMethod").value === "kake") { alert("この種別では「クレジット」「掛け」は選べません。支払い方法は現金か銀行を選んでください。"); return; }
       if (!yearCheck_($("exDate").value)) return;
       yd = Y();
       var creditS = $("exMethod").value === "cash" ? "現金" : "普通預金";
