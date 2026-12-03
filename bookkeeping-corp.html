@@ -224,6 +224,7 @@ gtag('config', 'G-QQ4435VBMK');
         </select>
       </div>
     </div>
+    <p class="note">決算月について：このツールの減価償却の月割計算は暦年（1月〜12月）基準です。12月決算以外の法人では、事業年度を基準にした月割計算と初年度の償却額が異なる場合があります（少額特例の上限300万円の判定は事業年度基準です）。</p>
     <p class="note" id="typeNote"></p>
   </div>
 
@@ -490,6 +491,7 @@ gtag('config', 'G-QQ4435VBMK');
         </table>
       </div>
       <p class="note" id="assetNote"></p>
+      <p class="note">※この台帳の償却費（月割計算）は暦年（1月〜12月）基準で計算しています。決算月が12月以外の法人では、事業年度を基準にした月割計算と初年度の償却額が異なる場合があります。</p>
       <h3>資産の売却・除却</h3>
       <p class="note">資産を売った・捨てたときは、ここで処分を登録してください。除却は、残りの簿価を「固定資産除却損」として経費にします。売却の損益（固定資産売却益・固定資産売却損）も損益計算書に入ります。処分した年の償却費は計上せず、前年末の簿価で計算します。</p>
       <div class="frow3">
@@ -1277,6 +1279,9 @@ function renderPL() {
   html += '<tr class="tot"><td>収入の合計</td><td class="num">' + fmt(ag.revenue) + "</td></tr>";
   html += '<tr class="tot"><td>経費の合計</td><td class="num">' + fmt(ag.expenses) + "</td></tr>";
   html += '<tr class="tot"><td>当期純利益の目安（収入 − 経費）</td><td class="num">' + fmt(ag.profit) + "</td></tr>";
+  var cyLump = parseInt(store.currentYear, 10);
+  var hasLumpSale = (store.assets || []).some(function (a) { return a.disposed && a.disposed.type === "sale" && parseInt(a.disposed.date.slice(0, 4), 10) === cyLump && effTreat_(a) === "lump"; });
+  if (hasLumpSale) html += '<tr><td colspan="2" class="note">一括償却資産の売却については、税務上は事業所得として扱う特例があるため、申告の際は税務署や税理士に確認してください（ここでは通常の固定資産の売却として損益計算書に計算しています）。</td></tr>';
   $("plBody").innerHTML = html;
   var dh = "";
   var anyDed = false;
@@ -1908,6 +1913,7 @@ function taxAgg_() {
   });
   // 資産の売却：売却した年の分だけ、売却代金のうち事業で使う分を、その資産の消費税区分で課税売上に入れる。
   // 除却は課税売上ではないので入れない。売却の仕訳は kind:"manual" で作られ、上の entries ループでは売上として数えないため、ここで入れても二重計上にはならない
+  var saleAdd = false;
   (store.assets || []).forEach(function (a) {
     if (!a.disposed || a.disposed.type !== "sale") return;
     if (parseInt(a.disposed.date.slice(0, 4), 10) !== cyTax) return;
@@ -1916,6 +1922,7 @@ function taxAgg_() {
     var t = (a.disposed.tax != null && a.disposed.tax !== "") ? a.disposed.tax : (a.tax || "10");
     if (t !== "10" && t !== "8") return;
     if (yd.taxRegDate && a.disposed.date < yd.taxRegDate) return;
+    saleAdd = true; // この年に課税売上へ加算される売却がある（renderTax の簡易課税の注意書きの表示判定に使う）
     sales[t] += Math.round((a.disposed.price || 0) * (a.ratio == null ? 100 : a.ratio) / 100);
   });
   // 課税標準額：税率区分ごとに税抜換算（1円未満切捨て）し、区分ごとに千円未満を切り捨てて合算する（申告書・付表の作り）
@@ -1946,7 +1953,7 @@ function taxAgg_() {
     payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78 / 100) * 100;
     payTotal = payNational + payLocal;
   }
-  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8 };
+  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd };
 }
 function renderTax() {
   var card = $("taxCard");
@@ -1977,6 +1984,7 @@ function renderTax() {
     h += row("還付見込み額の合計", -ta.payTotal);
   }
   if (mode === "niwari" && parseInt(store.currentYear, 10) >= 2027) h += '<tr><td colspan="2" class="note">2割特例は、令和8年9月30日を含む課税期間までが対象です。この事業年度の計算には使えない可能性があります。</td></tr>';
+  if (mode === "simple" && ta.saleAdd) h += '<tr><td colspan="2" class="note">簡易課税では、事業用資産の売却は第四種事業（みなし仕入率60%）として計算するのが原則ですが、このツールでは売却分も現在の事業区分のみなし仕入率で計算しています。資産を売却した年の申告では、税務署や税理士に確認してください。</td></tr>';
   $("taxBody").innerHTML = h;
 }
 
