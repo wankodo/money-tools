@@ -219,12 +219,12 @@ gtag('config', 'G-QQ4435VBMK');
         <label class="flabel" for="typeSel">申告のタイプ</label>
         <select id="typeSel">
           <option value="">未選択（選んでください）</option>
-          <option value="blue65">青色申告</option>
-          <option value="white">白色申告</option>
+          <option value="blue65">青色申告（承認あり）</option>
+          <option value="white">白色申告（承認なし）</option>
         </select>
       </div>
     </div>
-    <p class="note">決算月について：減価償却は、この決算月をもとに事業年度で計算し、各年の帳簿（暦年）には月割りで按分して計上します（少額特例の上限300万円の判定も事業年度基準です）。</p>
+    <p class="note">決算月について：減価償却は、この決算月をもとに事業年度で計算し、各年の帳簿（暦年）には月割りで按分して計上します。この按分は暦年の帳簿に計上するためのもので、事業年度で集計する決算書の償却費とは、暦年ごとの金額がずれます（資産ごとの償却総額は一致します）。少額特例の上限300万円の判定も事業年度基準です。</p>
     <p class="note" id="typeNote"></p>
   </div>
 
@@ -491,7 +491,7 @@ gtag('config', 'G-QQ4435VBMK');
         </table>
       </div>
       <p class="note" id="assetNote"></p>
-      <p class="note">※この台帳の償却費は、決算月をもとに事業年度で計算し、各年の帳簿（暦年）へ月割りで按分した金額です。</p>
+      <p class="note">※この台帳の償却費は、決算月をもとに事業年度で計算し、各年の帳簿（暦年）へ月割りで按分した金額です。按分は暦年の帳簿用のため、事業年度で集計する決算書の償却費とは暦年ごとの金額がずれます（償却総額は一致します）。</p>
       <h3>資産の売却・除却</h3>
       <p class="note">資産を売った・捨てたときは、ここで処分を登録してください。除却は、残りの簿価を「固定資産除却損」として経費にします。売却の損益（固定資産売却益・固定資産売却損）も損益計算書に入ります。処分した年の償却費は計上せず、前年末の簿価で計算します。</p>
       <div class="frow3">
@@ -1097,7 +1097,8 @@ function todayStr() {
   var d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
-function isDouble() { var t = Y().type; return t === "blue65" || t === "blue55"; }
+// 法人版：法人の決算書には申告区分（青色／白色／未選択）に関わらず貸借対照表が必要なため、常に決算書形式（損益計算書＋貸借対照表）で集計する
+function isDouble() { return true; }
 function $(id) { return document.getElementById(id); }
 
 function debitOf(e) {
@@ -1200,11 +1201,11 @@ function renderTypeNote() {
   if (t !== "blue65" && t !== "blue55" && t !== "blue10" && t !== "white") {
     msg = "申告のタイプが未選択です。上の「申告のタイプ」で選んでください。未選択の間は、少額特例（少額減価償却資産の特例）は適用されず、通常償却で計算されます。";
   } else if (t === "blue65" || t === "blue55") {
-    msg = "法人向けの帳簿です。損益計算書と貸借対照表の両方を集計し、決算書と法人税申告書への転記ガイドを出します。税額計算そのもの（別表四の申告調整など）は行いません。";
+    msg = "青色申告（税務署の承認あり）です。損益計算書と貸借対照表の両方を集計し、決算書と法人税申告書への転記ガイドを出します。税額計算そのもの（別表四の申告調整など）は行いません。";
   } else if (t === "blue10") {
-    msg = "10万円控除は簡易な帳簿で申告するタイプです。収支内訳書の形（損益のみ）で集計します。";
+    msg = "法人では10万円控除の区分は使いません。損益計算書と貸借対照表の両方を集計します。申告区分は「青色申告（承認あり）」か「白色申告（承認なし）」で選び直してください。";
   } else {
-    msg = "白色申告は収支内訳書の形（損益のみ）で集計します。";
+    msg = "白色申告（税務署の承認なし）です。法人は申告区分に関わらず決算書が必要なため、白色でも損益計算書と貸借対照表の両方を集計します。";
   }
   $("typeNote").textContent = msg;
   $("bsCard").style.display = isDouble() ? "" : "none";
@@ -2138,18 +2139,27 @@ function depScheduleTeigaku(a, ay, m1) {
 // 帳簿の年バケット・仕訳・貸借は暦年のままなので、按分した暦年の行を従来どおりの形（year/dep/balance）で返す。
 // 按分は「期首側の暦年分を切り捨て、残りを期末側の暦年に寄せる」ため、事業年度ごとの合計は元の償却額と一致する。
 // 12月決算では事業年度＝暦年になるため、従来の暦年計算と完全に同じ行が返る。
-function depScheduleFiscalCal_(a) {
+function depScheduleFiscalCal_(a, fyCut) {
   var start = (parseInt(store.fiscalMonth || 12, 10) % 12) + 1; // 期首の月
   var am = parseInt(a.acqDate.slice(5, 7), 10);
   var fy = fiscalYearKey_(a.acqDate);
   var firstMonths = 12 - ((am - start + 12) % 12); // 取得した事業年度に償却できる月数
   var fyRows = a.method === "teiritsu" ? depScheduleTeiritsu(a, fy, firstMonths) : depScheduleTeigaku(a, fy, firstMonths);
+  // fyCut（処分が属する事業年度）が渡された場合は、その事業年度以降の償却を落とす（処分年の判定を事業年度基準にする）
+  if (fyCut != null) fyRows = fyRows.filter(function (s) { return s.year < fyCut; });
+  return splitFyRowsToCal_(fyRows, firstMonths, am >= start ? 13 - am : 0, a.price);
+}
+// 事業年度ベースの償却予定（fyRows）を、暦年の行に月割りで按分して返す共通処理。
+// firstTotalMonths／firstCalMonths0 は先頭の事業年度の月数（全体／そのうち期首側の暦年に属する月数）。
+// 一括償却のように月割りしない計算では、先頭の事業年度も12か月として渡す。
+function splitFyRowsToCal_(fyRows, firstTotalMonths, firstCalMonths0, price) {
+  var start = (parseInt(store.fiscalMonth || 12, 10) % 12) + 1; // 期首の月
   var map = {};
   fyRows.forEach(function (s, i) {
     var totalMonths, firstCalMonths;
     if (i === 0) {
-      totalMonths = firstMonths;
-      firstCalMonths = am >= start ? 13 - am : 0; // 取得した事業年度のうち、期首側の暦年に属する月数
+      totalMonths = firstTotalMonths;
+      firstCalMonths = firstCalMonths0; // 先頭の事業年度のうち、期首側の暦年に属する月数
     } else {
       totalMonths = 12;
       firstCalMonths = 13 - start;
@@ -2159,7 +2169,7 @@ function depScheduleFiscalCal_(a) {
     addCalPortion_(map, s.year + 1, s.dep - d1, s);
   });
   var years = Object.keys(map).map(function (k) { return parseInt(k, 10); }).sort(function (x, y) { return x - y; });
-  var bal = a.price;
+  var bal = price;
   return years.map(function (y) {
     bal -= map[y].dep;
     return { year: y, dep: map[y].dep, balance: bal, rate: map[y].rate, revised: map[y].revised };
@@ -2171,23 +2181,35 @@ function addCalPortion_(map, cy, d, s) {
   m.dep += d;
   if (d > m.best) { m.best = d; m.rate = s.rate; m.revised = !!s.revised; }
 }
-function depScheduleFull_(a) {
+// 一括償却資産の事業年度ベースの償却予定（3期均等・月割りなし）。fyCut が渡された場合は、その事業年度以降を落とす
+function lumpFyRows_(a, fyCut) {
+  var fy = fiscalYearKey_(a.acqDate);
+  var base = Math.floor(a.price / 3);
+  var bal = a.price;
+  var rows = [];
+  for (var i = 0; i < 3; i++) {
+    if (fyCut != null && fy + i >= fyCut) break;
+    var d = i === 2 ? bal : base;
+    bal -= d;
+    rows.push({ year: fy + i, dep: d, balance: bal });
+  }
+  return rows;
+}
+function depScheduleFull_(a, fyCut) {
   var out = [];
   var ay = parseInt(a.acqDate.slice(0, 4), 10);
   var am = parseInt(a.acqDate.slice(5, 7), 10);
   var treat = effTreat_(a);
   if (treat === "small") {
-    out.push({ year: ay, dep: a.price, balance: 0 });
+    // 即時償却は取得した事業年度に全額を計上する。処分が同じ事業年度なら計上しない（fyCut は depSchedule からのみ渡る）
+    if (fyCut == null || fiscalYearKey_(a.acqDate) < fyCut) out.push({ year: ay, dep: a.price, balance: 0 });
   } else if (treat === "lump") {
-    var base = Math.floor(a.price / 3);
-    var bal2 = a.price;
-    for (var i = 0; i < 3; i++) {
-      var d2 = i === 2 ? bal2 : base;
-      bal2 -= d2;
-      out.push({ year: ay + i, dep: d2, balance: bal2 });
-    }
+    // 一括償却も事業年度基準で3期を数え、各事業年度の額を暦年へ月割りで按分する（月割りなし＝各事業年度の額そのものは均等のまま）
+    // 取得した事業年度の按分は、取得日より前の暦年に償却が落ちないようにする（取得が期末側の暦年なら、その事業年度分は全額を取得した暦年へ）
+    var startL = (parseInt(store.fiscalMonth || 12, 10) % 12) + 1;
+    splitFyRowsToCal_(lumpFyRows_(a, fyCut), 12, am >= startL ? 13 - startL : 0, a.price).forEach(function (s) { out.push(s); });
   } else {
-    var rows = depScheduleFiscalCal_(a);
+    var rows = depScheduleFiscalCal_(a, fyCut);
     rows.forEach(function (s) { out.push(s); });
   }
   out.forEach(function (s) {
@@ -2197,15 +2219,17 @@ function depScheduleFull_(a) {
   return out;
 }
 function depSchedule(a) {
-  var out = depScheduleFull_(a);
   if (a.disposed) {
     // 一括償却資産の除却は例外：除却しても未償却残高を一括で落とすことはできず、3年の均等償却を続けるため、予定を打ち切らない
-    if (!(effTreat_(a) === "lump" && a.disposed.type === "scrap")) {
-      var dy = parseInt(a.disposed.date.slice(0, 4), 10);
-      out = out.filter(function (s) { return s.year < dy; });
-    }
+    if (effTreat_(a) === "lump" && a.disposed.type === "scrap") return depScheduleFull_(a);
+    // 「処分した年は償却しない」簡略方式の判定は、法人版では事業年度基準にする（処分が属する事業年度以降の償却を落とす）
+    var rows = depScheduleFull_(a, fiscalYearKey_(a.disposed.date));
+    // 処分した暦年の行は、処分仕訳の簿価計算（処分年の前までの残高が前提）と揃えるため落とす。
+    // 事業年度基準で残るはずだった前事業年度分は、償却せず簿価に残り、売却・除却の損益で調整される（簡略方式の帰結）
+    if (effTreat_(a) !== "small") rows = rows.filter(function (s) { return s.year !== parseInt(a.disposed.date.slice(0, 4), 10); });
+    return rows;
   }
-  return out;
+  return depScheduleFull_(a);
 }
 function bookAt_(a, year) {
   var bal = a.price;
