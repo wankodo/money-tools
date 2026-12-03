@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>事業はじめの手続きガイド｜お金計算ツール集</title>
+<meta name="description" content="事業を始める時に、どこへ・何を・いつまでに届け出ればいいかの一覧と、インボイス登録と法人化の「得になるタイミング」を損益分岐点のグラフで示すガイド。書類名は税務署・役所の正式な呼称で統一しています。">
+<link rel="icon" type="image/svg+xml" href="favicon-bookkeeping.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="お金計算ツール集">
+<meta property="og:title" content="事業はじめの手続きガイド">
+<meta property="og:description" content="開業・法人化・雇用の手続き一覧と、インボイス登録と法人化の損益分岐点グラフ。">
+<meta property="og:url" content="https://wankodo.github.io/money-tools/startup-guide.html">
+<meta property="og:image" content="https://wankodo.github.io/money-tools/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wankodo.github.io/money-tools/ogp.png">
+<style>
+:root{
+  --navy:#12283f; --navy2:#0b1a2c; --amber:#f2a007; --amber-d:#c77f02;
+  --bg:#f4f2ec; --card:#ffffff; --ink:#1d2733; --mut:#68707c;
+  --line:#ddd6c8; --red:#b03a2e; --green:#1e7d46; --soft:#fdf6e0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6}
+.sitebar{background:var(--navy2);color:#cfd9e4;font-size:13px}
+.sitebar .sb-in{max-width:980px;margin:0 auto;padding:8px 12px;display:flex;gap:16px;align-items:center}
+.sitebar a{color:#cfd9e4;text-decoration:none}
+.sitebar .sb-name{color:#fff;font-weight:700}
+header{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;padding:22px 16px 18px;border-bottom:4px solid var(--amber)}
+header .wrap{max-width:980px;margin:0 auto}
+header h1{margin:0;font-size:24px;letter-spacing:.04em}
+header h1 .accent{color:var(--amber)}
+header p{margin:6px 0 0;font-size:13px;color:#cfd9e4}
+.wrap{max-width:980px;margin:0 auto;padding:0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0;box-shadow:0 1px 3px rgba(18,40,63,.06)}
+.card h2{margin:0 0 10px;font-size:17px;color:var(--navy);border-left:5px solid var(--amber);padding-left:9px}
+.card h3{margin:14px 0 8px;font-size:15px;color:var(--navy)}
+.note{font-size:12.5px;color:var(--mut)}
+.warn{background:var(--soft);border:1px solid #ecd27a;border-radius:8px;padding:10px 12px;font-size:13px;margin:10px 0}
+.warn b{color:#7a5b00}
+label.flabel{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 3px}
+input[type="number"],select{width:100%;padding:9px 10px;border:1px solid #c9c2b2;border-radius:7px;font-size:15px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--amber);border-color:var(--amber)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:640px){.frow,.frow3{grid-template-columns:1fr}}
+.btn{display:inline-block;background:var(--amber);color:#231a00;border:none;border-radius:8px;padding:9px 14px;font-size:13.5px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--amber-d);color:#fff}
+.btn-ghost{background:#fff;border:1px solid var(--navy);color:var(--navy)}
+.btn-ghost:hover{background:var(--navy);color:#fff}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#f7f3e8;color:var(--navy);white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap}
+canvas.chart{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:8px}
+.verdict{background:#eef6ee;border:1px solid #bcd8bc;border-radius:8px;padding:10px 12px;font-size:14px;margin:10px 0}
+.legend{font-size:12.5px;color:var(--mut);margin-top:6px}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:middle}
+footer{margin:18px 0 30px}
+.credit{font-size:12px;color:var(--mut);text-align:center;margin:4px 0}
+ul.tight{margin:6px 0;padding-left:20px}
+ul.tight li{margin:3px 0;font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="sitebar"><div class="sb-in"><a class="sb-name" href="index.html">お金計算ツール集</a><a href="index.html">トップへ戻る</a><a href="https://wankodo.github.io/">よろず道具箱</a></div></div>
+
+<header>
+  <div class="wrap">
+    <h1>事業はじめの <span class="accent">手続きガイド</span></h1>
+    <p>事業を始める時に、どこへ・何を・いつまでに届け出ればいいか。インボイス登録と法人化は、「得になるタイミング」を損益分岐点のグラフで示します。書類の名前は、税務署と役所が使っている正式な呼称で統一しています。</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>インボイス登録のタイミング（損益分岐点）</h2>
+    <p class="note">適格請求書発行事業者の登録は任意です。登録すると、免税事業者でも消費税の申告と納付が必要になります。数字を入れると、計算方式ごとの納付額と、得になる分かれ目が見えます（全部10％の取引として計算する概算です）。</p>
+    <div class="frow3">
+      <div><label class="flabel" for="ivSales">年間の売上（税込・円）</label><input type="number" id="ivSales" value="8000000" min="0" step="10000"></div>
+      <div><label class="flabel" for="ivExp">年間の課税経費（税込・円）</label><input type="number" id="ivExp" value="2400000" min="0" step="10000"></div>
+      <div><label class="flabel" for="ivBiz">簡易課税の事業区分</label>
+        <select id="ivBiz">
+          <option value="0.9">第一種（卸売）みなし仕入率90%</option>
+          <option value="0.8">第二種（小売・飲食料品の譲渡）80%</option>
+          <option value="0.7">第三種（製造・建設等）70%</option>
+          <option value="0.6">第四種（飲食店等）60%</option>
+          <option value="0.5" selected>第五種（サービス等）50%</option>
+          <option value="0.4">第六種（不動産）40%</option>
+        </select></div>
+    </div>
+    <canvas class="chart" id="ivChart" width="920" height="420"></canvas>
+    <p class="legend"><span class="sw" style="background:#b03a2e"></span>本則課税<span class="sw" style="background:#12283f"></span>簡易課税<span class="sw" style="background:#1e7d46"></span>2割特例<span class="sw" style="background:#999"></span>免税事業者のまま（納付なし）</p>
+    <div class="verdict" id="ivVerdict"></div>
+    <div class="frow">
+      <div><label class="flabel" for="ivKeika">取引先が仕入税額控除できる割合（経過措置）</label>
+        <select id="ivKeika">
+          <option value="0.8" selected>令和8年9月まで：80%まで控除できる</option>
+          <option value="0.5">令和11年9月まで：50%まで控除できる</option>
+          <option value="0.3">令和14年9月まで：30%まで控除できる</option>
+          <option value="0">その後：控除できない</option>
+        </select></div>
+      <div><label class="flabel">登録しない場合に取引先が被る負担（年間の目安）</label>
+        <p id="ivAite" style="margin:6px 0;font-size:15px"></p></div>
+    </div>
+    <div class="warn"><b>登録の弱点・注意点</b>
+      <ul class="tight">
+        <li>登録は任意です。相手が一般消費者だけなら、登録しなくても困ることはほぼありません。</li>
+        <li>登録すると、その日から課税事業者になります。売上が小さくても、申告と納付の手間と税負担が生まれます。</li>
+        <li>2割特例は令和8年分までの制度です（その後は3割特例が令和9年分・令和10年分に予定されています。要件は最新の国税庁の案内で確認してください）。</li>
+        <li>登録をやめるには届出が要り、やめた翌年からしか免税に戻れません。</li>
+      </ul>
+    </div>
+    <p class="note">提出する書類：<b>適格請求書発行事業者の登録申請書</b>（提出先は税務署。e-Taxでも申請できます）</p>
+    <p><a class="btn btn-ghost" href="https://www.e-tax.nta.go.jp/" target="_blank" rel="noopener">e-Taxで申請する</a> <a class="btn btn-ghost" href="https://www.nta.go.jp/" target="_blank" rel="noopener">国税庁の案内を見る</a></p>
+  </div>
+
+  <div class="card">
+    <h2>法人化のタイミング（損益分岐点）</h2>
+    <p class="note">利益（所得）が小さいうちは、個人事業の方が負担が軽いことが多いです。利益の数字を動かすと、個人と法人（役員報酬の額を一番得になるように設定した場合）の「税金＋社会保険料」の合計が交わる点が見えます。単身・扶養なし、社会保険は協会けんぽ（東京都）の料率、法人税等は中小法人の実効税率での概算です。</p>
+    <div class="frow">
+      <div><label class="flabel" for="cpProfit">事業の年間の利益（円）</label><input type="number" id="cpProfit" value="8000000" min="0" step="100000"></div>
+      <div><label class="flabel">判定</label><p id="cpVerdict" style="margin:6px 0;font-size:15px"></p></div>
+    </div>
+    <canvas class="chart" id="cpChart" width="920" height="420"></canvas>
+    <p class="legend"><span class="sw" style="background:#b03a2e"></span>個人事業（所得税・住民税・個人事業税・国民健康保険・国民年金）<span class="sw" style="background:#12283f"></span>法人（法人税等・法人住民税の均等割・役員報酬への所得税・住民税・社会保険料）</p>
+    <div class="verdict" id="cpDetail"></div>
+    <div class="warn"><b>法人化の弱点・注意点</b>
+      <ul class="tight">
+        <li>設立の費用がかかります（株式会社は定款の認証と登録免許税でおおむね20万円から、合同会社はおおむね6万円から）。</li>
+        <li>赤字でも、法人住民税の均等割（年おおむね7万円）がかかります。</li>
+        <li>社会保険への加入が必須で、保険料は会社と本人で折半します。利益が小さい時期ほど、この負担が重くのしかかります。</li>
+        <li>役員報酬は定期同額給与といって、期の途中で金額を変えられません（変えると経費にできない部分が出ます）。</li>
+        <li>決算と申告の手間が増え、税理士への依頼費用も見込んでおく必要があります。</li>
+        <li>個人の青色申告特別控除（最大65万円・令和9年分からは最大75万円の予定）や、事業主の退職金代わりの制度（小規模企業共済等）は、法人では形が変わります。</li>
+      </ul>
+    </div>
+    <p class="note">会社を作る手続き自体は、下の「会社を作る時」の一覧を見てください。</p>
+  </div>
+
+  <div class="card">
+    <h2>個人で事業を始める時</h2>
+    <div class="tblwrap"><table>
+      <tr><th>必要なもの（書類）</th><th>提出先</th><th>いつまで</th><th>用紙・手続</th></tr>
+      <tr><td>個人事業の開業・廃業等届出書</td><td>税務署</td><td>開業した年分の確定申告期限まで</td><td><a href="https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/shinkoku/annai/04.htm" target="_blank" rel="noopener">国税庁の手続案内（様式のダウンロード）</a></td></tr>
+      <tr><td>所得税の青色申告承認申請書</td><td>税務署</td><td>その年の3月15日まで（1月16日以後に開業した場合は、開業の日から2か月以内）</td><td><a href="https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/shinkoku/annai/09.htm" target="_blank" rel="noopener">国税庁の手続案内（様式のダウンロード）</a></td></tr>
+      <tr><td>青色事業専従者給与に関する届出書</td><td>税務署</td><td>専従者給与を必要経費に入れようとする年の3月15日まで（家族に給与を支払う場合だけ）</td><td><a href="https://www.nta.go.jp/" target="_blank" rel="noopener">国税庁</a></td></tr>
+      <tr><td>事業開始等申告書（名称は都道府県で異なります）</td><td>都道府県税事務所</td><td>都道府県で異なります（東京都は事業開始の日から15日以内）</td><td>お住まいの都道府県の案内を確認</td></tr>
+      <tr><td>国民健康保険と国民年金の加入の手続き</td><td>市区町村</td><td>会社を退職してから14日以内（退職して始める場合）</td><td>お住まいの市区町村の窓口</td></tr>
+    </table></div>
+    <div class="warn"><b>弱点・注意点</b>
+      <ul class="tight">
+        <li>所得税の青色申告承認申請書の期限を過ぎると、その年は青色申告ができず、特別控除が受けられません。個人事業の開業・廃業等届出書より先に期限が来るので、同時に出すのが確実です。</li>
+        <li>個人事業の開業・廃業等届出書を出さなくても罰則はありませんが、屋号の銀行口座や融資の場面で提出の控えを求められることがあります（紙の控えへの収受日付印は令和7年1月から廃止され、e-Taxの受信通知が証明になります）。</li>
+        <li>青色事業専従者給与は、届出書に書いた金額が上限です。給与をもらう家族は、配偶者控除や扶養控除の対象から外れます。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>会社を作る時</h2>
+    <div class="tblwrap"><table>
+      <tr><th>必要なもの（書類）</th><th>提出先</th><th>いつまで</th><th>用紙・手続</th></tr>
+      <tr><td>設立登記申請書（定款の認証が先に必要です）</td><td>法務局</td><td>定款の認証等から2週間以内に申請（会社の成立は登記の日です）</td><td><a href="https://houmukyoku.moj.go.jp/" target="_blank" rel="noopener">法務局</a></td></tr>
+      <tr><td>給与支払事務所等の開設・移転・廃止届出書</td><td>税務署</td><td>開設の日から1か月以内</td><td><a href="https://www.nta.go.jp/" target="_blank" rel="noopener">国税庁</a></td></tr>
+      <tr><td>法人設立届出書</td><td>税務署</td><td>設立の日から2か月以内（定款の写しを添付）</td><td><a href="https://www.nta.go.jp/" target="_blank" rel="noopener">国税庁</a></td></tr>
+      <tr><td>青色申告書の提出の承認申請書</td><td>税務署</td><td>設立の日から3か月を経過した日と、最初の事業年度の終了の日の前日の、いずれか早い日まで</td><td><a href="https://www.nta.go.jp/" target="_blank" rel="noopener">国税庁</a></td></tr>
+      <tr><td>法人設立届出書</td><td>都道府県税事務所と市区町村</td><td>自治体で異なります（おおむね1か月以内。東京都の23区内は市区町村分は不要）</td><td>本店所在地の自治体の案内を確認</td></tr>
+      <tr><td>健康保険・厚生年金保険新規適用届</td><td>年金事務所</td><td>設立の日から5日以内</td><td><a href="https://www.nenkin.go.jp/" target="_blank" rel="noopener">日本年金機構</a></td></tr>
+    </table></div>
+    <div class="warn"><b>弱点・注意点</b>
+      <ul class="tight">
+        <li>費用と固定費のデメリットは、上の「法人化のタイミング」にまとめました。</li>
+        <li>法人設立届出書は、税務署と地方自治体で別々の書類です。片方を出しただけでは足りません。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>人を雇う時（個人・法人共通）</h2>
+    <div class="tblwrap"><table>
+      <tr><th>必要なもの（書類）</th><th>提出先</th><th>いつまで</th><th>用紙・手続</th></tr>
+      <tr><td>給与支払事務所等の開設・移転・廃止届出書</td><td>税務署</td><td>開設の日から1か月以内</td><td><a href="https://www.nta.go.jp/" target="_blank" rel="noopener">国税庁</a></td></tr>
+      <tr><td>源泉所得税の納期の特例の承認に関する申請書</td><td>税務署</td><td>随時（常時雇用する従業員が10人未満の事業者だけ）</td><td><a href="https://www.nta.go.jp/" target="_blank" rel="noopener">国税庁</a></td></tr>
+      <tr><td>労働保険関係成立届</td><td>労働基準監督署</td><td>労働保険関係が成立した日から10日以内</td><td><a href="https://www.mhlw.go.jp/" target="_blank" rel="noopener">厚生労働省</a></td></tr>
+      <tr><td>雇用保険適用事業所設置届</td><td>公共職業安定所（ハローワーク）</td><td>設置の日から10日以内</td><td><a href="https://www.mhlw.go.jp/" target="_blank" rel="noopener">厚生労働省</a></td></tr>
+      <tr><td>雇用保険被保険者資格取得届</td><td>公共職業安定所（ハローワーク）</td><td>雇った月の翌月10日まで</td><td><a href="https://www.mhlw.go.jp/" target="_blank" rel="noopener">厚生労働省</a></td></tr>
+      <tr><td>健康保険・厚生年金保険被保険者資格取得届</td><td>年金事務所</td><td>雇った日から5日以内</td><td><a href="https://www.nenkin.go.jp/" target="_blank" rel="noopener">日本年金機構</a></td></tr>
+    </table></div>
+    <div class="warn"><b>弱点・注意点</b>
+      <ul class="tight">
+        <li>源泉徴収した所得税を納め忘れると、事業主に対して不納付加算税と延滞税がかかります。徴収する側の責任です。</li>
+        <li>源泉所得税の納期の特例は、納付が年2回にまとまる代わりに、一度に納める額が大きくなります。資金繰りに注意してください。</li>
+        <li>社会保険料は会社と本人の折半です。人を雇う時は、給与の額面より実際の負担が大きくなることを見込んでください。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>消費税の計算方法を選ぶ時</h2>
+    <div class="tblwrap"><table>
+      <tr><th>必要なもの（書類）</th><th>提出先</th><th>いつまで</th><th>用紙・手続</th></tr>
+      <tr><td>消費税課税事業者選択届出書</td><td>税務署</td><td>課税事業者になろうとする課税期間の開始の日の前日まで</td><td><a href="https://www.nta.go.jp/" target="_blank" rel="noopener">国税庁</a></td></tr>
+      <tr><td>消費税簡易課税制度選択届出書</td><td>税務署</td><td>簡易課税で計算しようとする課税期間の開始の日の前日まで</td><td><a href="https://www.nta.go.jp/" target="_blank" rel="noopener">国税庁</a></td></tr>
+    </table></div>
+    <div class="warn"><b>弱点・注意点</b>
+      <ul class="tight">
+        <li>どちらの届出も、選んだら2年間はやめられません。設備投資が多い年は本則課税の方が得なことがあり、その年だけ不利になる場合があります。</li>
+        <li>簡易課税は、売上の業種ごとに決まった割合で計算します。実際の経費が少なくても多くても、計算結果は変わりません。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>業種ごとの許可（主なもの）</h2>
+    <div class="tblwrap"><table>
+      <tr><th>業種</th><th>必要なもの（書類）</th><th>提出先</th><th>いつまで</th></tr>
+      <tr><td>飲食店</td><td>営業許可申請書（食品衛生法）</td><td>保健所</td><td>開業前（施設の基準を満たす必要があります）</td></tr>
+      <tr><td>中古品の売買</td><td>古物商許可申請書</td><td>警察署（公安委員会の許可）</td><td>営業前</td></tr>
+      <tr><td>酒類の販売</td><td>酒類小売業免許申請書</td><td>税務署</td><td>営業前</td></tr>
+      <tr><td>理容所・美容所</td><td>理容所開設届・美容所開設届</td><td>保健所</td><td>開設前</td></tr>
+      <tr><td>建設業</td><td>建設業許可申請書</td><td>都道府県（知事許可）</td><td>一定金額以上の工事を請け負う場合に必要</td></tr>
+    </table></div>
+    <p class="note">業種によって必要な許可は大きく異なります。ここに無い業種は、開業前に所管の役所で確認してください。</p>
+  </div>
+
+  <div class="card">
+    <h2>毎年の定例</h2>
+    <div class="tblwrap"><table>
+      <tr><th>必要なもの（書類）</th><th>提出先</th><th>いつまで</th></tr>
+      <tr><td>所得税の確定申告書（法人は法人税申告書）</td><td>税務署</td><td>原則2月16日から3月16日まで（法人は事業年度の終了から2か月以内）</td></tr>
+      <tr><td>消費税申告書（課税事業者だけ）</td><td>税務署</td><td>個人は3月31日まで（法人は事業年度の終了から2か月以内）</td></tr>
+      <tr><td>給与所得の源泉徴収票等の法定調書合計表と、報酬、料金、契約金及び賞金の支払調書</td><td>税務署</td><td>1月31日まで</td></tr>
+      <tr><td>給与支払報告書</td><td>市区町村</td><td>1月31日まで</td></tr>
+      <tr><td>償却資産申告書</td><td>市区町村</td><td>1月31日まで</td></tr>
+    </table></div>
+    <p class="note">法定調書合計表・支払調書・給与支払報告書などの素材は、<a href="bookkeeping.html">帳簿ツール（確定申告補助）</a>と<a href="bookkeeping-corp.html">帳簿ツール（法人用）</a>で作れます。</p>
+  </div>
+
+  <div class="card">
+    <h2>やめる時</h2>
+    <div class="tblwrap"><table>
+      <tr><th>必要なもの（書類）</th><th>提出先</th><th>いつまで</th></tr>
+      <tr><td>個人事業の開業・廃業等届出書（廃業の届出）</td><td>税務署</td><td>廃業した年分の確定申告期限まで</td></tr>
+      <tr><td>所得税の青色申告の取りやめ届出書</td><td>税務署</td><td>青色申告を取りやめようとする年の翌年の3月15日まで</td></tr>
+      <tr><td>給与支払事務所等の開設・移転・廃止届出書（廃止の届出）</td><td>税務署</td><td>廃止の日から1か月以内</td></tr>
+      <tr><td>法人の解散と清算結了の登記、異動届出書</td><td>法務局・税務署ほか</td><td>解散の日から2週間以内に登記。申告は清算が終わるまで毎年必要です</td></tr>
+    </table></div>
+  </div>
+
+  <footer>
+    <div class="card">
+      このページは非公式の個人ページです。期限や制度の内容は変わることがあります。文言の確認日：2026年12月3日。実際の手続きは、提出先の最新の案内で確認してください。計算は概算で、個別の事情（扶養家族の有無、自治体、業種など）で結果が変わります。
+    </div>
+    <p class="credit">著作権は andy に帰属します。無断転載を禁止します（リンクは自由です）。埋め込みリンクは動作を保証できないため禁止です。プログラムの複製・転用も禁止します。｜© 2026 andy（わんこ堂）</p>
+    <p class="credit">制作：andy（わんこ堂）× 熊八 🐾（Muse Spark）</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function yen(n){return Math.round(n).toLocaleString("ja-JP")+"円";}
+function man(n){return (Math.round(n/1000)/10).toLocaleString("ja-JP")+"万円";}
+
+/* ---------- インボイス ---------- */
+function drawInvoice(){
+  var S=Math.max(0,+$("ivSales").value||0), E=Math.max(0,+$("ivExp").value||0);
+  var r=+$("ivBiz").value, keika=+$("ivKeika").value;
+  var tax=function(x){return x*10/110;};
+  var hon=Math.max(0,tax(S)-tax(E)), kan=tax(S)*(1-r), niw=tax(S)*0.2;
+  var cv=$("ivChart"), ctx=cv.getContext("2d");
+  var W=cv.width,H=cv.height,pl=86,pr=16,pt=18,pb=42,pw=W-pl-pr,ph=H-pt-pb;
+  ctx.clearRect(0,0,W,H);
+  var ymax=Math.max(tax(S),1)*1.08;
+  function X(ratio){return pl+pw*ratio/0.9;}
+  function Y(v){return pt+ph-(v/ymax)*ph;}
+  ctx.strokeStyle="#ddd6c8";ctx.fillStyle="#68707c";ctx.font="12px sans-serif";ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){var v=ymax*g/4,y=Y(v);ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+pw,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(man(v),pl-6,y+4);}
+  ctx.textAlign="center";
+  for(var gx=0;gx<=0.9;gx+=0.15){ctx.fillText(Math.round(gx*100)+"%",X(gx),H-22);}
+  ctx.fillText("課税経費の割合（売上に対して）",pl+pw/2,H-4);
+  function line(fn,color,dash){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.setLineDash(dash||[]);ctx.beginPath();
+    for(var i=0;i<=60;i++){var rt=0.9*i/60,v=fn(rt);var x=X(rt),y=Y(v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);}
+  line(function(rt){return Math.max(0,tax(S)*(1-rt));},"#b03a2e");
+  line(function(){return kan;},"#12283f");
+  line(function(){return niw;},"#1e7d46");
+  line(function(){return 0;},"#999999",[5,4]);
+  // 分岐点マーカー
+  function dot(rt,v,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(X(rt),Y(v),5,0,7);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.stroke();}
+  dot(r,kan,"#12283f"); dot(0.8,niw,"#1e7d46");
+  ctx.fillStyle="#1d2733";ctx.font="12.5px sans-serif";ctx.textAlign="left";
+  ctx.fillText("経費率 "+Math.round(r*100)+"% で本則＝簡易",Math.min(X(r)+8,W-250),Y(kan)-8);
+  ctx.fillText("経費率 80% で本則＝2割特例",Math.min(X(0.8)+8,W-250),Y(niw)-8);
+  // 現在地
+  if(S>0){var crt=Math.min(0.9,E/S);ctx.strokeStyle="#f2a007";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(crt),pt);ctx.lineTo(X(crt),pt+ph);ctx.stroke();
+    ctx.fillStyle="#7a5b00";ctx.textAlign="center";ctx.fillText("今の経費率 "+Math.round(E/S*100)+"%",X(crt),pt+12);}
+  var best=Math.min(hon,kan,niw), names=[];
+  if(hon===best)names.push("本則課税"); if(kan===best)names.push("簡易課税"); if(niw===best)names.push("2割特例");
+  $("ivVerdict").innerHTML="今の数字だと、本則課税 <b>"+yen(hon)+"</b>／簡易課税 <b>"+yen(kan)+"</b>／2割特例 <b>"+yen(niw)+"</b>／免税事業者のままなら納付なし。登録するなら、一番小さいのは <b>"+names.join("・")+"</b> です。";
+  var aite=tax(S)*(1-keika);
+  $("ivAite").innerHTML="<b>"+yen(aite)+"</b>（あなたの売上に含まれる消費税のうち、取引先が控除できない分）";
+}
+["ivSales","ivExp","ivBiz","ivKeika"].forEach(function(id){$(id).addEventListener("input",drawInvoice);});
+drawInvoice();
+
+/* ---------- 法人化 ---------- */
+function incomeTax(t){
+  var b=[[1950000,0.05,0],[3300000,0.10,97500],[6950000,0.20,427500],[9000000,0.23,636000],[18000000,0.33,1536000],[40000000,0.40,2796000],[Infinity,0.45,4796000]];
+  for(var i=0;i<b.length;i++){if(t<=b[i][0])return Math.floor((t*b[i][1]-b[i][2])*1.021/100)*100;}
+  return 0;
+}
+function salaryAfter(B){
+  if(B<=0)return 0;
+  if(B<=1625000)return Math.max(0,B-550000);
+  if(B<=1800000)return Math.floor(B*0.6+100000);
+  if(B<=3600000)return Math.floor(B*0.7+80000);
+  if(B<=6600000)return Math.floor(B*0.8-440000);
+  if(B<=8500000)return Math.floor(B*0.9-1100000);
+  return B-1950000;
+}
+function shahoTotal(R){ // 社会保険料（労使合計）の概算：厚生年金18.3%（標準報酬の上限あり）＋健康保険9.91%（上限あり）
+  return Math.min(R,7800000)*0.183 + Math.min(R,16680000)*0.0991;
+}
+function kojinBurden(P){
+  var kokuho=Math.min(P*0.10+50000,1090000), nenkin=203760, shaho=kokuho+nenkin;
+  var shotoku=incomeTax(Math.max(0,P-650000-480000-shaho));
+  var jumin=Math.max(0,P-650000-430000-shaho)*0.10+5000;
+  var jigyo=Math.max(0,P-2900000)*0.05;
+  return shotoku+jumin+jigyo+shaho;
+}
+function corpTaxCalc(x){
+  if(x<=0)return 0;
+  if(x<=8000000)return x*0.21;
+  return 8000000*0.21+(x-8000000)*0.34;
+}
+function corpBurden(P){
+  var best=Infinity,bestR=0;
+  for(var R=0;R<=P;R+=100000){
+    var sh=shahoTotal(R), emp=sh/2;
+    var ci=P-R-emp;
+    var total=corpTaxCalc(ci)+70000+sh;
+    var sal=salaryAfter(R);
+    var hon=Math.max(0,sal-480000-sh/2), honJ=Math.max(0,sal-430000-sh/2);
+    total+=incomeTax(hon)+honJ*0.10+5000;
+    if(total<best){best=total;bestR=R;}
+  }
+  return {total:best,reward:bestR};
+}
+function drawCorp(){
+  var P=Math.max(0,+$("cpProfit").value||0);
+  var kj=kojinBurden(P), cp=corpBurden(P);
+  var cv=$("cpChart"), ctx=cv.getContext("2d");
+  var W=cv.width,H=cv.height,pl=86,pr=16,pt=18,pb=42,pw=W-pl-pr,ph=H-pt-pb;
+  ctx.clearRect(0,0,W,H);
+  var XMAX=30000000, pts=[],ptsC=[];
+  for(var x=0;x<=XMAX;x+=500000){pts.push(kojinBurden(x));ptsC.push(corpBurden(x).total);}
+  var ymax=Math.max.apply(null,pts.concat(ptsC))*1.06;
+  function X(v){return pl+pw*v/XMAX;}
+  function Y(v){return pt+ph-(v/ymax)*ph;}
+  ctx.strokeStyle="#ddd6c8";ctx.fillStyle="#68707c";ctx.font="12px sans-serif";ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){var v=ymax*g/4,y=Y(v);ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+pw,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(man(v),pl-6,y+4);}
+  ctx.textAlign="center";
+  for(var gx=0;gx<=XMAX;gx+=5000000){ctx.fillText(man(gx),X(gx),H-22);}
+  ctx.fillText("事業の年間の利益",pl+pw/2,H-4);
+  function line(arr,color){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();
+    arr.forEach(function(v,i){var x=X(i*500000),y=Y(v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}
+  line(pts,"#b03a2e"); line(ptsC,"#12283f");
+  // 分岐点
+  var cross=-1;
+  for(var i=1;i<pts.length;i++){if((pts[i-1]-ptsC[i-1])*(pts[i]-ptsC[i])<=0 && pts[i]!==ptsC[i]){cross=i*500000;break;}}
+  if(cross>0){ctx.fillStyle="#1e7d46";ctx.beginPath();ctx.arc(X(cross),Y(kojinBurden(cross)),5.5,0,7);ctx.fill();ctx.strokeStyle="#fff";ctx.stroke();
+    ctx.fillStyle="#1d2733";ctx.font="12.5px sans-serif";ctx.textAlign="left";
+    ctx.fillText("分岐点：利益 約"+man(cross),Math.min(X(cross)+8,W-190),Y(kojinBurden(cross))-10);}
+  if(P>0&&P<=XMAX){ctx.strokeStyle="#f2a007";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(P),pt);ctx.lineTo(X(P),pt+ph);ctx.stroke();
+    ctx.fillStyle="#7a5b00";ctx.font="12.5px sans-serif";ctx.textAlign="center";ctx.fillText("今の利益",X(P),pt+12);}
+  var diff=kj-cp.total;
+  $("cpVerdict").innerHTML= diff>0 ? "利益 <b>"+man(P)+"</b> では、<b>法人</b>の方が <b>"+man(diff)+"</b> 小さい計算です。" : "利益 <b>"+man(P)+"</b> では、<b>個人事業</b>の方が <b>"+man(-diff)+"</b> 小さい計算です。";
+  $("cpDetail").innerHTML="今の利益での内訳（概算）：個人事業 <b>"+yen(kj)+"</b>／法人 <b>"+yen(cp.total)+"</b>（役員報酬を約"+man(cp.reward)+"に設定した場合）。"+(cross>0?("グラフの分岐点は、利益が約 <b>"+man(cross)+"</b> のところです。"):"表示範囲（利益3,000万円まで）では分岐点が現れませんでした。");
+}
+$("cpProfit").addEventListener("input",drawCorp);
+drawCorp();
+</script>
+</body>
+</html>
