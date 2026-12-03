@@ -1447,6 +1447,11 @@ function closingBalances_(y) {
     capital: o.capital || 0, retained: o.retained || 0, profit: revenue - expenses
   };
 }
+function tsSuffix_() {
+  var d = new Date();
+  function pz(n) { return String(n).padStart(2, "0"); }
+  return "_" + d.getFullYear() + pz(d.getMonth() + 1) + pz(d.getDate()) + "-" + pz(d.getHours()) + pz(d.getMinutes());
+}
 function jsonBackupText_() {
   return JSON.stringify({ app: "bookkeeping-tool-corp", version: 1, exportedAt: new Date().toISOString(), store: store, payees: payeeMaster_() });
 }
@@ -1454,7 +1459,7 @@ function exportJsonBackup() {
   var blob = new Blob([jsonBackupText_()], { type: "application/json;charset=utf-8" });
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
-  a.href = url; a.download = "帳簿ツール法人用バックアップ.json";
+  a.href = url; a.download = "帳簿ツール法人用バックアップ" + tsSuffix_() + ".json";
   document.body.appendChild(a); a.click();
   document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
@@ -1834,11 +1839,11 @@ function exportCsvFullSet() {
   } finally {
     files = ZIP_CAPTURE; ZIP_CAPTURE = null;
   }
-  files.push({ name: "帳簿ツール法人用バックアップ.json", text: jsonBackupText_() });
+  files.push({ name: "帳簿ツール法人用バックアップ" + tsSuffix_() + ".json", text: jsonBackupText_() });
   var blob = zipBlob_(files);
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
-  a.href = url; a.download = "完全バックアップ_" + store.currentYear + "年.zip";
+  a.href = url; a.download = "完全バックアップ_" + store.currentYear + "年" + tsSuffix_() + ".zip";
   document.body.appendChild(a); a.click();
   document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
