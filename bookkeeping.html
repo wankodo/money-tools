@@ -1996,9 +1996,9 @@ function taxAgg_() {
     payLocal = Math.floor(payNational * 22 / 78 / 100) * 100;
     payTotal = payNational + payLocal;
   } else {
-    // 還付の場合も地方消費税（譲渡割額）の還付が付く：国税の還付額×22/78 を100円未満切捨てにする
+    // 還付の場合も地方消費税（譲渡割額）の還付が付く：国税の還付額×22/78 を1円未満切捨てにする（100円未満切捨ては納付のときだけ）
     payNational = payRaw;
-    payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78 / 100) * 100;
+    payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78);
     payTotal = payNational + payLocal;
   }
   return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd, saleSales: saleSales, sTaxSale: sTaxSale, creditSale: creditSale };
@@ -2610,7 +2610,7 @@ function guideRows() {
       rows.push(["地方消費税の譲渡割額", ta.payLocal, "消費税申告書 第一表『地方消費税の譲渡割額』欄へ"]);
     } else {
       rows.push(["還付を受ける税額（消費税・国税）", -ta.payNational, "消費税申告書 第一表『還付を受ける税額』欄へ"]);
-      rows.push(["地方消費税の還付額（譲渡割額）", -ta.payLocal, "地方消費税も合わせて還付されます（国税の還付額×22/78・100円未満切捨て）"]);
+      rows.push(["地方消費税の還付額（譲渡割額）", -ta.payLocal, "地方消費税も合わせて還付されます（国税の還付額×22/78・1円未満切捨て）"]);
     }
   }
   var gst = slipTotals_();
