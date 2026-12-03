@@ -288,6 +288,9 @@ gtag('config', 'G-QQ4435VBMK');
             </select>
           </div>
         </div>
+        <label class="flabel" for="exWh">源泉徴収額（円・任意）</label>
+        <input type="number" id="exWh" min="0" step="1" placeholder="例：10210">
+        <p class="note">外注費など、源泉徴収が必要な報酬・料金を支払ったときに、天引きした所得税額を入れてください。金額は総額のまま記録され、天引き分は「預り金」として分けて記録します。税務署へ納付したら、項目で「預り金」を選んで支出として記録すると、預り金の残高が減ります。</p>
         <label class="flabel" for="exMemo">摘要（店名・内容など）</label>
         <input type="text" id="exMemo" placeholder="例：コンビニ コピー用紙">
         <button class="btn" id="exAdd">支出を追加</button>
@@ -564,6 +567,14 @@ gtag('config', 'G-QQ4435VBMK');
         </table>
       </div>
       <p class="note">住宅ローン控除は、所得控除ではなく税額控除です。確定申告書 第一表の『住宅借入金等特別控除』欄へ転記します。入力タブの「住宅ローン控除の窓」で登録します。転記ガイド付きCSVにも含まれます。</p>
+      <h3>預り金（源泉徴収した所得税）</h3>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>項目</th><th class="num">金額</th></tr></thead>
+          <tbody id="azBody"></tbody>
+        </table>
+      </div>
+      <p class="note">報酬・料金を支払うときに天引きした源泉所得税は、原則として支払った月の翌月10日までに税務署へ納付します（給与や報酬の納期の特例の承認を受けている場合は、年2回にまとめられます）。納付したら、支出の窓で項目「預り金」を選んで記録してください。</p>
     </div>
     <div class="card" id="bsCard">
       <h2>貸借対照表の簡易集計</h2>
@@ -808,6 +819,13 @@ function entryJournals(e) {
   }
   var memo = e.memo || "";
   if (e.method === "credit" && e.source !== "fixed") memo = (memo ? memo + " " : "") + "（クレジット払い・引落は別途）";
+  var ewh = e.wh || 0;
+  if (ewh > 0 && ewh < e.amount) {
+    return [
+      { date: e.date, debit: debitOf(e), credit: METHOD_OUT[e.method], amount: e.amount - ewh, memo: memo, seq: e.seq },
+      { date: e.date, debit: debitOf(e), credit: "預り金", amount: ewh, memo: (memo ? memo + " " : "") + "（源泉徴収分）", seq: e.seq }
+    ];
+  }
   return [{ date: e.date, debit: debitOf(e), credit: METHOD_OUT[e.method], amount: e.amount, memo: memo, seq: e.seq }];
 }
 function sortedEntries() {
@@ -891,6 +909,7 @@ function renderTypeNote() {
 function badgesFor(e) {
   var s = "";
   if (e.kind === "income" && (e.wh || 0) > 0) s += '<span class="badge bd-wh">源泉 ' + fmt(e.wh) + "</span>";
+    if (e.kind === "expense" && (e.wh || 0) > 0) s += '<span class="badge bd-wh">源泉（預り） ' + fmt(e.wh) + "</span>";
   if (e.kind === "expense") {
     var a = EXP_MAP[e.account];
     if (a && a.attr !== "expense") s += '<span class="badge bd-ded">控除</span>';
@@ -977,7 +996,8 @@ function renderPL() {
     });
     var accum = balOf(ag.bal, "減価償却累計額", "c");
     if (accum) left.push(["減価償却累計額", -accum]);
-    var right = [["買掛金", ap], ["未払金", accrued], ["事業主借", ownerB], ["元入金", capital], ["所得金額", ag.profit]];
+    var azk = balOf(ag.bal, "預り金", "c");
+    var right = [["買掛金", ap], ["未払金", accrued], ["預り金", azk], ["事業主借", ownerB], ["元入金", capital], ["所得金額", ag.profit]];
     var aTotal = 0, lTotal = 0;
     left.forEach(function (it) { aTotal += it[1]; });
     right.forEach(function (it) { lTotal += it[1]; });
@@ -1163,8 +1183,24 @@ function renderLoan() {
   }
 }
 
+function renderAz() {
+  var el = $("azBody"); if (!el) return;
+  var withheld = 0, paid = 0;
+  Y().entries.forEach(function (e) {
+    if (e.kind === "expense" && (e.wh || 0) > 0) withheld += e.wh;
+    if (e.kind === "expense" && e.account === "預り金") paid += e.amount;
+  });
+  if (!withheld && !paid) {
+    el.innerHTML = '<tr><td colspan="2" class="note">源泉徴収した支払いはまだありません。</td></tr>';
+    return;
+  }
+  el.innerHTML = "<tr><td>天引きした源泉所得税（年間合計）</td><td class=\"num\">" + fmt(withheld) + "</td></tr>"
+    + "<tr><td>納付済み</td><td class=\"num\">" + fmt(paid) + "</td></tr>"
+    + "<tr><td>未納の残高</td><td class=\"num\">" + fmt(withheld - paid) + "</td></tr>";
+}
+
 function renderAll() {
-  renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips(); renderLoan();
+  renderSummary(); renderTypeNote(); renderList(); renderPL(); renderFixed(); renderAssets(); renderExportInfo(); renderSlips(); renderLoan(); renderAz();
   var yd = Y();
   $("opCash").value = yd.opening.cash || "";
   $("opBank").value = yd.opening.bank || "";
@@ -1403,6 +1439,7 @@ function guideRows() {
       ["事業主貸", balOf(ag.bal, "事業主貸", "d")],
       ["買掛金", balOf(ag.bal, "買掛金", "c")],
       ["未払金", balOf(ag.bal, "未払金", "c")],
+      ["預り金", balOf(ag.bal, "預り金", "c")],
       ["事業主借", balOf(ag.bal, "事業主借", "c")],
       ["元入金", yd.opening.capital]
     ];
@@ -1685,7 +1722,7 @@ function init() {
   }
   yearSel.value = store.currentYear;
   fillSelect($("inAccount"), INCOME_ACCOUNTS);
-  fillSelect($("exAccount"), EXPENSE_ACCOUNTS.map(function (a) { return a.name; }));
+  fillSelect($("exAccount"), EXPENSE_ACCOUNTS.map(function (a) { return a.name; }).concat(["預り金"]));
   fillSelect($("fxAccount"), EXPENSE_ACCOUNTS.map(function (a) { return a.name; }));
   fillSelect($("mnDebit"), ALL_ACCOUNTS);
   fillSelect($("mnCredit"), ALL_ACCOUNTS);
@@ -1795,10 +1832,16 @@ function init() {
     var amount = parseInt($("exAmount").value, 10);
     if (!$("exDate").value) { alert("日付を入れてください。"); return; }
     if (!amount || amount <= 0) { alert("金額を入れてください。"); return; }
+    var ewh2 = 0;
+    if ($("exWh").value !== "") {
+      ewh2 = parseInt($("exWh").value, 10);
+      if (isNaN(ewh2) || ewh2 < 0) { alert("源泉徴収額は0以上の金額で入れてください。"); return; }
+      if (ewh2 >= amount) { alert("源泉徴収額は金額より小さくしてください。"); return; }
+    }
     var yd = Y();
-    yd.entries.push({ id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "expense", account: $("exAccount").value, amount: amount, method: $("exMethod").value, memo: $("exMemo").value.trim(), source: "simple" });
+    yd.entries.push({ id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "expense", account: $("exAccount").value, amount: amount, method: $("exMethod").value, memo: $("exMemo").value.trim(), wh: ewh2, source: "simple" });
     touch(); renderAll();
-    $("exAmount").value = ""; $("exMemo").value = "";
+    $("exAmount").value = ""; $("exMemo").value = ""; $("exWh").value = "";
   });
   $("fxAdd").addEventListener("click", function () {
     var amount = parseInt($("fxAmount").value, 10);
