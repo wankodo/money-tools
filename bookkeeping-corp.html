@@ -675,9 +675,9 @@ gtag('config', 'G-QQ4435VBMK');
       <h3>完全バックアップを読み込む（復元）</h3>
       <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。</p>
       <input type="file" id="restoreJsonFile" accept=".json,application/json">
-      <h3>CSVフルセット（人間用）</h3>
-      <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書と転記ガイド・支払先別集計の5つのCSVを、ZIPファイルにまとめてボタン1つで書き出します。読む・見せる・提出の準備用です。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
-      <button class="btn" id="exportCsvSet">CSVフルセットを書き出す</button>
+      <h3>フルセット（CSV＋完全バックアップ）</h3>
+      <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書と転記ガイド・支払先別集計の5つのCSVと、完全バックアップ（JSON）を、ZIPファイルにまとめてボタン1つで書き出します。読む・見せる・提出の準備用に加えて、念のためのバックアップも兼ねます。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
+      <button class="btn" id="exportCsvSet">フルセットZIPを書き出す</button>
       <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。</p>
       <h3>帳簿保存用CSVを読み込む（復元）</h3>
       <input type="file" id="restoreFile" accept=".csv,text/csv">
@@ -1447,9 +1447,11 @@ function closingBalances_(y) {
     capital: o.capital || 0, retained: o.retained || 0, profit: revenue - expenses
   };
 }
+function jsonBackupText_() {
+  return JSON.stringify({ app: "bookkeeping-tool-corp", version: 1, exportedAt: new Date().toISOString(), store: store, payees: payeeMaster_() });
+}
 function exportJsonBackup() {
-  var data = { app: "bookkeeping-tool-corp", version: 1, exportedAt: new Date().toISOString(), store: store, payees: payeeMaster_() };
-  var blob = new Blob([JSON.stringify(data)], { type: "application/json;charset=utf-8" });
+  var blob = new Blob([jsonBackupText_()], { type: "application/json;charset=utf-8" });
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url; a.download = "帳簿バックアップ.json";
@@ -1460,7 +1462,7 @@ function exportJsonBackup() {
 }
 function restoreJsonBackup(text) {
   var data = null;
-  try { data = JSON.parse(text); } catch (e) {}
+  try { data = JSON.parse(String(text).replace(/^\ufeff/, "")); } catch (e) {}
   if (!data || data.app !== "bookkeeping-tool-corp" || !data.store || !data.store.years) { alert("このツールの完全バックアップではないようです。"); return; }
   if (!confirm("今のデータを、バックアップの内容で上書きします。よろしいですか？")) return;
   store = data.store;
@@ -1799,7 +1801,7 @@ function zipBlob_(files) {
   var dosdate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
   files.forEach(function (f) {
     var nameBytes = enc.encode(f.name);
-    var data = enc.encode("\ufeff" + f.text);
+    var data = enc.encode((/\.csv$/i.test(f.name) ? "\ufeff" : "") + f.text);
     var crc = crc32_(data);
     var lh = new DataView(new ArrayBuffer(30));
     lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
@@ -1832,10 +1834,11 @@ function exportCsvFullSet() {
   } finally {
     files = ZIP_CAPTURE; ZIP_CAPTURE = null;
   }
+  files.push({ name: "完全バックアップ.json", text: jsonBackupText_() });
   var blob = zipBlob_(files);
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
-  a.href = url; a.download = "帳簿CSVフルセット_" + store.currentYear + "年.zip";
+  a.href = url; a.download = "帳簿フルセット_" + store.currentYear + "年.zip";
   document.body.appendChild(a); a.click();
   document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
