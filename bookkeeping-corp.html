@@ -791,7 +791,7 @@ gtag('config', 'G-QQ4435VBMK');
       <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSV（給与や源泉徴収の記録がある年は、給与支払報告書・所得税徴収高計算書・法定調書合計表も加わります）と、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
       <button class="btn" id="exportCsvSet">完全バックアップを書き出す</button>
       <h3>個別に書き出す</h3>
-      <p class="note">提出先とタイミングで分けてあります。1つだけ欲しい時にどうぞ。もとになる記録がない書類のグループは表示されません。</p>
+      <p class="note">提出先とタイミングで分けてあります。1つだけ欲しい時にどうぞ。もとになる記録がない書類のグループは表示されません。これらのCSVは読む・提出するためのもので、このツールへの復元はできません。復元できるバックアップは、上のツール用バックアップ（JSON）か完全バックアップ（ZIP）です。</p>
       <div id="grpMonthly">
         <p class="flabel">税務署へ・毎月（徴収した月の翌月10日まで）</p>
         <div class="row"><button class="btn ghost" data-exp="choshu" id="expChoshuBtn">所得税徴収高計算書</button></div>
@@ -1807,7 +1807,7 @@ function exportJsonBackup() {
   document.body.appendChild(a); a.click();
   document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-  markExported();
+  markExported(true);
 }
 function restoreJsonBackup(text) {
   var data = null;
@@ -1897,6 +1897,22 @@ function taxAgg_() {
   var yd = Y();
   var sales = { "10": 0, "8": 0 }, purch = { "10": 0, "8": 0 };
   yd.entries.forEach(function (e) {
+    if (e.kind === "manual") {
+      // 手書き仕訳（Square の払い戻し・手数料の返金など）も、損益集計（aggregate）と同じ向きで消費税集計に反映する。
+      // 資産まわりの仕訳（source=asset）は台帳ベースの別経路で入れるため、ここでは数えない（二重計上防止）
+      if (e.source === "asset") return;
+      if (yd.taxRegDate && e.date < yd.taxRegDate) return;
+      var mCat = function (acct, kind) {
+        var c = e.tax || taxDefaultFor(kind, acct);
+        return (c === "10" || c === "8") ? c : null;
+      };
+      if (INCOME_ACCOUNTS.indexOf(e.debit) >= 0) { var mcd = mCat(e.debit, "income"); if (mcd) sales[mcd] -= e.amount; }
+      if (INCOME_ACCOUNTS.indexOf(e.credit) >= 0) { var mcc = mCat(e.credit, "income"); if (mcc) sales[mcc] += e.amount; }
+      var mda = EXP_MAP[e.debit], mca = EXP_MAP[e.credit];
+      if (mda && mda.attr === "expense") { var mcp = mCat(e.debit, "expense"); if (mcp) purch[mcp] += e.amount; }
+      if (mca && mca.attr === "expense") { var mcq = mCat(e.credit, "expense"); if (mcq) purch[mcq] -= e.amount; }
+      return;
+    }
     var t = taxOf_(e);
     if (t !== "10" && t !== "8") return;
     if (e.kind === "income") sales[t] += e.amount;
@@ -2489,10 +2505,12 @@ function downloadCSV(filename, text) {
   document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
 }
-function markExported() {
+function markExported(full) {
   var yd = Y();
   yd.lastExport = new Date().toISOString();
-  yd.dirty = false;
+  // 「未保存」を解除するのは、復元できる完全なバックアップ（JSON／完全バックアップZIP）のときだけ。
+  // 仕訳帳・転記ガイド等の単体CSVは記録・提出用で、このツールへは復元できないため未保存のままにする
+  if (full) yd.dirty = false;
   save(); renderExportInfo();
 }
 var ZIP_CAPTURE = null;
@@ -2552,6 +2570,16 @@ function renderExpButtons() {
   $("grpCity").style.display = hasPayroll ? "" : "none";
 }
 
+function exportPayeeCSV() {
+  var pa = payeeAgg_();
+  var master = payeeMaster_();
+  var lines = [["※「個人番号（マイナンバー）」欄は空欄で出力されます。各自で別途保管しているマイナンバーを照合のうえ、ご自身で入力してください"].map(csvCell).join(","),
+    ["※マイナンバーは帳簿ツールには絶対に入力しないでください"].map(csvCell).join(","),
+    ["支払先", "住所", "個人番号（マイナンバー）", "区分", "支払件数", "支払総額", "源泉徴収税額"].map(csvCell).join(",")];
+  pa.rows.forEach(function (r) { var m = master[r.name] || {}; lines.push([r.name, m.address || "", "", m.kubun || "", r.count, r.amount, r.wh].map(csvCell).join(",")); });
+  if (pa.noPayee.count) lines.push(["（支払先が未入力）", "", "", "", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
+  downloadCSV("支払調書集計_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
+}
 function exportCsvFullSet() {
   ZIP_CAPTURE = [];
   var files;
@@ -2568,6 +2596,7 @@ function exportCsvFullSet() {
   document.body.appendChild(a); a.click();
   document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  markExported(true);
 }
 function exportJournalCSV() {
   var yd = Y(), y = store.currentYear;
@@ -2797,8 +2826,11 @@ function normalizeDate(s) {
 }
 function parseAmount(s) {
   if (s == null) return NaN;
-  var v = parseFloat(String(s).replace(/[¥,，\s]/g, ""));
-  return isNaN(v) ? NaN : Math.round(v);
+  // 金額の読み取りは yenVal_() に統一する（SPEC「金額の検証」）。通貨記号と空白だけ先に除き、
+  // 不正な文字列（100xyz・1e3・0x10 等）は部分読みせず NaN を返す。円未満の小数は四捨五入せず切り捨てる
+  var r = yenVal_(String(s).replace(/[¥￥\s]/g, ""));
+  if (r.empty || r.error) return NaN;
+  return Math.floor(r.value);
 }
 function guessAccount(memo, kind) {
   for (var i = 0; i < GUESS_RULES.length; i++) {
@@ -2874,8 +2906,11 @@ function buildDrafts() {
   var fi = parseInt($("mapFee").value, 10);
   var outWord = $("mapIoOut").value || "出金";
   var existing = {};
+  var existingJ = {};
   Y().entries.forEach(function (e) {
     if (e.kind === "income" || e.kind === "expense") existing[e.date + "|" + e.amount + "|" + (e.memo || "")] = true;
+    // 仕訳で登録される払い戻し・手数料返金（kind=manual）も重複検出の対象にする（借方・貸方まで含めて照合する）
+    else if (e.kind === "manual") existingJ[e.debit + "|" + e.credit + "|" + e.date + "|" + e.amount + "|" + (e.memo || "")] = true;
   });
   importState.drafts = [];
   // 払い戻し行の検出（プリセットに refundCol があれば、その列が refundWord を含む行）
@@ -2897,7 +2932,7 @@ function buildDrafts() {
     // 支出として登録すると最終出力でも経費になってしまうため、ここで分ける
     if (refundIdx >= 0 && refundWord && String(r[refundIdx] || "").indexOf(refundWord) >= 0 && amt < 0) {
       var rAmt = Math.abs(amt);
-      var rDup = !!existing[date + "|" + rAmt + "|" + memo];
+      var rDup = !!existingJ["売上高|普通預金|" + date + "|" + rAmt + "|" + memo] || !!existing[date + "|" + rAmt + "|" + memo];
       importState.drafts.push({ date: date, kind: "journal", label: "返金", debit: "売上高", credit: "普通預金", amount: rAmt, memo: memo, dup: rDup, checked: !rDup });
     } else {
     var kind;
@@ -2920,7 +2955,7 @@ function buildDrafts() {
         if (negStyle && fee > 0) {
           // 手数料の返金は「支払手数料のマイナス」として仕訳で登録する（借方 普通預金／貸方 支払手数料）
           var backMemo = (memo ? memo + " " : "") + "決済手数料（返金）";
-          var backDup = !!existing[date + "|" + fee + "|" + backMemo];
+          var backDup = !!existingJ["普通預金|支払手数料|" + date + "|" + fee + "|" + backMemo] || !!existing[date + "|" + fee + "|" + backMemo];
           importState.drafts.push({ date: date, kind: "journal", label: "手数料返金", debit: "普通預金", credit: "支払手数料", amount: fee, memo: backMemo, dup: backDup, checked: !backDup });
         } else if (negStyle || fee > 0) {
           var feeAmt = Math.abs(fee);
@@ -3183,20 +3218,11 @@ function init() {
     var empId = $("ncEmp").value;
     if (!empId) { alert("先に従業員を登録してください。"); return; }
     function numOf(id) { var r = yenVal_($(id).value); if (r.empty) return ""; return r.error ? 0 : Math.floor(r.value); }
-    nencho_()[empId] = { after: numOf("ncAfter"), ded: parseInt($("ncDed").value, 10) || 0, finalTax: numOf("ncTax"), spouse: $("ncSpouse").value === "1" ? 1 : 0, dep: parseInt($("ncDep").value, 10) || 0, prevPay: parseInt($("ncPrevPay").value, 10) || 0, prevSi: parseInt($("ncPrevSi").value, 10) || 0, prevWh: parseInt($("ncPrevWh").value, 10) || 0 };
+    function numOf0(id) { var v = numOf(id); return v === "" ? 0 : v; }
+    nencho_()[empId] = { after: numOf("ncAfter"), ded: numOf0("ncDed"), finalTax: numOf("ncTax"), spouse: $("ncSpouse").value === "1" ? 1 : 0, dep: parseInt($("ncDep").value, 10) || 0, prevPay: numOf0("ncPrevPay"), prevSi: numOf0("ncPrevSi"), prevWh: numOf0("ncPrevWh") };
     save(); renderPayroll();
     alert("年末調整メモを保存しました。");
   });
-function exportPayeeCSV() {
-    var pa = payeeAgg_();
-    var master = payeeMaster_();
-    var lines = [["※「個人番号（マイナンバー）」欄は空欄で出力されます。各自で別途保管しているマイナンバーを照合のうえ、ご自身で入力してください"].map(csvCell).join(","),
-      ["※マイナンバーは帳簿ツールには絶対に入力しないでください"].map(csvCell).join(","),
-      ["支払先", "住所", "個人番号（マイナンバー）", "区分", "支払件数", "支払総額", "源泉徴収税額"].map(csvCell).join(",")];
-    pa.rows.forEach(function (r) { var m = master[r.name] || {}; lines.push([r.name, m.address || "", "", m.kubun || "", r.count, r.amount, r.wh].map(csvCell).join(",")); });
-    if (pa.noPayee.count) lines.push(["（支払先が未入力）", "", "", "", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
-    downloadCSV("支払調書集計_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
-}
   $("exportJson").addEventListener("click", exportJsonBackup);
   $("restoreJsonFile").addEventListener("change", function () {
     var f = $("restoreJsonFile").files[0];
