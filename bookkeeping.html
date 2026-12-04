@@ -1418,6 +1418,7 @@ function renderAssetJudge() {
   var dateStr = $("asDate").value || "";
   var j = assetJudge(price, dateStr);
   var limTxt = smallLimit_(dateStr) === 400000 ? "40万円" : "30万円";
+  var empTxt = (dateStr && dateStr >= "2026-04-01") ? "400人以下" : "500人以下";
   if (j === "immediate") {
     jEl.textContent = "10万円未満なので、買った年に全額を経費にできます。登録すると「消耗品費」の支出として記録します（資産台帳には残りません）。";
     cEl.innerHTML = "";
@@ -1429,7 +1430,7 @@ function renderAssetJudge() {
       '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="lump"> 一括償却（3年間で均等に分ける。月割りなし）</label>' +
       '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="normal" checked> 通常の償却（耐用年数で分ける）</label>';
   } else if (j === "choice-small") {
-    jEl.textContent = "20万円以上" + limTxt + "未満で、青色申告の少額特例が使えます（常時使用する従業員が400人以下の事業者が対象です）。経費への分け方を選んでください。特例が使えるのは年間合計300万円までで、取得日順に配分されます。";
+    jEl.textContent = "20万円以上" + limTxt + "未満で、青色申告の少額特例が使えます（常時使用する従業員が" + empTxt + "の事業者が対象です）。経費への分け方を選んでください。特例が使えるのは年間合計300万円までで、取得日順に配分されます。";
     cEl.innerHTML = '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="small"> 少額特例で、買った年に全額を経費にする（年間合計300万円まで）</label>' +
       '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="normal" checked> 通常の償却（耐用年数で分ける）</label>';
   } else if (j === "normal-nontype") {
@@ -1456,6 +1457,7 @@ function renderAssets() {
       if (s.year === cy) cur = s;
       if (s.year <= cy) bal = s.balance;
     });
+    var notYet = parseInt(a.acqDate.slice(0, 4), 10) > cy;
     if (a.treat === "small" && parseInt(a.acqDate.slice(0, 4), 10) === cy) { smallWish += a.price; if (alloc[a.id]) smallApplied += a.price; }
     var methodLabel;
     if (a.disposed) methodLabel = (a.disposed.type === "sale" ? "売却済み" : "除却済み") + "（" + a.disposed.date + "）";
@@ -1471,7 +1473,7 @@ function renderAssets() {
     html += "<tr><td>" + esc(a.name) + "</td><td>" + esc(a.acqDate) + '</td><td class="num">' + fmt(a.price) + "</td>" +
       "<td>" + (et === "lump" ? "―" : a.years + "年") + "</td><td>" + methodLabel + dtaxHtml + '</td><td class="num">' + a.ratio + "%</td>" +
       '<td class="num">' + (cur ? fmt(cur.dep) + (a.ratio < 100 ? "<br>（経費 " + fmt(cur.biz) + "）" : "") : "―") + "</td>" +
-      '<td class="num">' + (a.disposed ? "―" : fmt(bal)) + "</td>" +
+      '<td class="num">' + (a.disposed ? "―" : notYet ? "―（未取得）" : fmt(bal)) + "</td>" +
       '<td><button class="btn btn-del btn-sm" data-as-del="' + a.id + '">削除</button>' +
       (!a.disposed && a.treat === "small" && et === "normal" && a.price < 200000 ? ' <button class="btn btn-ghost btn-sm" data-as-lump="' + a.id + '">一括償却に変更</button>' : "") + "</td></tr>";
   });
@@ -2017,9 +2019,10 @@ function renderTax() {
   h += row("課税売上（8%・税込）", ta.sales["8"]);
   h += row("課税標準額（税抜・千円未満切捨て）", ta.standard);
   h += row("消費税額（国税分・7.8%／軽減は6.24%）", ta.sTax);
-  h += row("課税仕入（10%・税込）", ta.purch["10"]);
-  h += row("課税仕入（8%・税込）", ta.purch["8"]);
-  h += row("控除対象仕入税額（国税分）", ta.pTax);
+  var refSfx = mode === "general" ? "" : "（参考）";
+  h += row("課税仕入（10%・税込）" + refSfx, ta.purch["10"]);
+  h += row("課税仕入（8%・税込）" + refSfx, ta.purch["8"]);
+  h += row("控除対象仕入税額（国税分）" + (mode === "general" ? "" : "（参考：この方式では控除税額の計算に使いません）"), ta.pTax);
   h += '<tr><td>計算方式</td><td class="num">' + modeName + "</td></tr>";
   h += row("控除税額", ta.credit);
   if (mode === "simple" && ta.saleAdd) {
@@ -3134,13 +3137,15 @@ function exportPayeeCSV() {
     yd.taxMode = $("taxModeSel").value;
     yd.taxRegDate = $("taxRegDate").value || "";
     yd.taxBiz = $("taxBizSel").value;
+    // 3割特例の確認チェックは、renderAll が保存済みの値でチェックボックスを上書きする前に読み取る
+    var swNow = ["swCk1", "swCk2", "swCk3", "swCk4"].map(function (id) { var el = $(id); return !!(el && el.checked); });
     touch(); renderAll();
     var cyT = parseInt(store.currentYear, 10);
     if (yd.taxMode === "niwari" && cyT >= 2027) { alert("注意：2割特例は令和8年分（2026年分）までで終了しました。" + store.currentYear + "年分の計算には使えません。"); return; }
     if (yd.taxMode === "sanwari" && (cyT < 2027 || cyT > 2028)) { alert("注意：3割特例が使えるのは、個人事業者の令和9年分・10年分（2027・2028年分）だけです。"); return; }
     if (yd.taxMode === "sanwari") {
-      yd.swChecks = ["swCk1", "swCk2", "swCk3", "swCk4"].map(function (id) { var el = $(id); return !!(el && el.checked); });
-      save();
+      yd.swChecks = swNow;
+      save(); renderAll();
       if (yd.swChecks.indexOf(false) >= 0) { alert("注意：3割特例の適用条件の確認チェックが全部そろっていません。条件を満たさない場合は3割特例は使えません。設定は保存しましたが、適用できるかどうかは断定できません。ご自身で確認してください。"); return; }
     }
     alert("消費税の設定を保存しました。");
