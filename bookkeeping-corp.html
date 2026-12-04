@@ -694,15 +694,7 @@ gtag('config', 'G-QQ4435VBMK');
           <tbody id="whBody"></tbody>
         </table>
       </div>
-      <p class="note">収入から天引きされた源泉徴収税額の年間合計です。法人税申告書 第二表の『所得税の源泉徴収税額』欄へ転記し、計算した税額から差し引いて精算します。転記ガイド付きCSVにも含まれます。支払調書が届いたら、金額が合っているか照合してください。</p>
-      <h3>住宅借入金等特別控除</h3>
-      <div class="tblwrap">
-        <table>
-          <thead><tr><th>項目</th><th class="num">金額</th></tr></thead>
-          <tbody id="loanBody"></tbody>
-        </table>
-      </div>
-      <p class="note">住宅ローン控除は、所得控除ではなく税額控除です。法人税申告書 第一表の『住宅借入金等特別控除』欄へ転記します。入力タブの「住宅ローン控除の窓」で登録します。転記ガイド付きCSVにも含まれます。</p>
+      <p class="note">収入から天引きされた源泉徴収税額の年間合計です。法人の場合は所得税額控除として扱い、法人税申告書 別表六（一）『所得税額の控除に関する明細書』に内訳を記載して、別表一の『所得税額控除額』欄へ転記し、計算した税額から差し引いて精算します。転記ガイド付きCSVにも含まれます。支払調書が届いたら、金額が合っているか照合してください。</p>
       <h3>預り金（源泉徴収した所得税）</h3>
       <div class="tblwrap">
         <table>
@@ -1386,6 +1378,7 @@ function renderAssetJudge() {
   var dateStr = $("asDate").value || "";
   var j = assetJudge(price, dateStr);
   var limTxt = smallLimit_(dateStr) === 400000 ? "40万円" : "30万円";
+  var empTxt = (dateStr && dateStr >= "2026-04-01") ? "400人以下" : "500人以下";
   if (j === "immediate") {
     jEl.textContent = "10万円未満なので、買った年に全額を経費にできます。登録すると「消耗品費」の支出として記録します（資産台帳には残りません）。";
     cEl.innerHTML = "";
@@ -1397,7 +1390,7 @@ function renderAssetJudge() {
       '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="lump"> 一括償却（3年間で均等に分ける。月割りなし）</label>' +
       '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="normal" checked> 通常の償却（耐用年数で分ける）</label>';
   } else if (j === "choice-small") {
-    jEl.textContent = "20万円以上" + limTxt + "未満で、青色申告の少額特例が使えます（常時使用する従業員が400人以下の事業者が対象です）。経費への分け方を選んでください。特例が使えるのは事業年度の合計300万円までで、取得日順に配分されます。";
+    jEl.textContent = "20万円以上" + limTxt + "未満で、青色申告の少額特例が使えます（常時使用する従業員が" + empTxt + "の事業者が対象です）。経費への分け方を選んでください。特例が使えるのは事業年度の合計300万円までで、取得日順に配分されます。";
     cEl.innerHTML = '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="small"> 少額特例で、買った年に全額を経費にする（事業年度の合計300万円まで）</label>' +
       '<label style="display:block;margin:4px 0"><input type="radio" name="asMethod" value="normal" checked> 通常の償却（耐用年数で分ける）</label>';
   } else if (j === "normal-nontype") {
@@ -1424,6 +1417,7 @@ function renderAssets() {
       if (s.year === cy) cur = s;
       if (s.year <= cy) bal = s.balance;
     });
+    var notYet = parseInt(a.acqDate.slice(0, 4), 10) > cy;
     if (a.treat === "small" && parseInt(a.acqDate.slice(0, 4), 10) === cy) { smallWish += a.price; if (alloc[a.id]) smallApplied += a.price; }
     var methodLabel;
     if (a.disposed) methodLabel = (a.disposed.type === "sale" ? "売却済み" : "除却済み") + "（" + a.disposed.date + "）";
@@ -1439,7 +1433,7 @@ function renderAssets() {
     html += "<tr><td>" + esc(a.name) + "</td><td>" + esc(a.acqDate) + '</td><td class="num">' + fmt(a.price) + "</td>" +
       "<td>" + (et === "lump" ? "―" : a.years + "年") + "</td><td>" + methodLabel + dtaxHtml + '</td><td class="num">' + a.ratio + "%</td>" +
       '<td class="num">' + (cur ? fmt(cur.dep) + (a.ratio < 100 ? "<br>（経費 " + fmt(cur.biz) + "）" : "") : "―") + "</td>" +
-      '<td class="num">' + (a.disposed ? "―" : fmt(bal)) + "</td>" +
+      '<td class="num">' + (a.disposed ? "―" : notYet ? "―（未取得）" : fmt(bal)) + "</td>" +
       '<td><button class="btn btn-del btn-sm" data-as-del="' + a.id + '">削除</button>' +
       (!a.disposed && a.treat === "small" && et === "normal" && a.price < 200000 ? ' <button class="btn btn-ghost btn-sm" data-as-lump="' + a.id + '">一括償却に変更</button>' : "") + "</td></tr>";
     // 決算月が12月以外の法人では、決算書の償却費を事業年度ベースで追えるよう、按分前の事業年度別の行を併記する（12月決算では事業年度＝暦年で金額が一致するため出さない）
@@ -1554,8 +1548,8 @@ function renderLoan() {
   if (document.activeElement !== $("lnCredit")) $("lnCredit").value = l ? (l.credit || "") : "";
   if (l) $("lnRate").value = String(l.rate != null ? l.rate : 0.7);
   $("lnInfo").textContent = (l && l.credit > 0)
-    ? "登録中：年末残高 " + fmt(l.balance) + "／控除率 " + l.rate + "％／控除額 " + fmt(l.credit) + "。転記ガイドと集計に反映されます。"
-    : "まだ登録がありません。住宅ローン控除を受ける年だけ登録してください。";
+    ? "登録中：年末残高 " + fmt(l.balance) + "／控除率 " + l.rate + "％／控除額 " + fmt(l.credit) + "。法人税の申告に住宅ローン控除はないため、この登録は法人の集計・転記ガイドには反映されません。"
+    : "まだ登録がありません。法人税の申告に住宅ローン控除はありません。";
   var lb = $("loanBody");
   if (lb) {
     lb.innerHTML = (l && l.credit > 0)
@@ -1993,9 +1987,10 @@ function renderTax() {
   h += row("課税売上（8%・税込）", ta.sales["8"]);
   h += row("課税標準額（税抜・千円未満切捨て）", ta.standard);
   h += row("消費税額（国税分・7.8%／軽減は6.24%）", ta.sTax);
-  h += row("課税仕入（10%・税込）", ta.purch["10"]);
-  h += row("課税仕入（8%・税込）", ta.purch["8"]);
-  h += row("控除対象仕入税額（国税分）", ta.pTax);
+  var refSfx = mode === "general" ? "" : "（参考）";
+  h += row("課税仕入（10%・税込）" + refSfx, ta.purch["10"]);
+  h += row("課税仕入（8%・税込）" + refSfx, ta.purch["8"]);
+  h += row("控除対象仕入税額（国税分）" + (mode === "general" ? "" : "（参考：この方式では控除税額の計算に使いません）"), ta.pTax);
   h += '<tr><td>計算方式</td><td class="num">' + modeName + "</td></tr>";
   h += row("控除税額", ta.credit);
   if (mode === "simple" && ta.saleAdd) {
@@ -2037,6 +2032,8 @@ function renderAll() {
   $("taxModeSel").value = yd.taxMode || "exempt";
   $("taxRegDate").value = yd.taxRegDate || "";
   $("taxBizSel").value = yd.taxBiz || "5";
+  var fmSelSync = $("fiscalMonthSel");
+  if (fmSelSync) fmSelSync.value = String(store.fiscalMonth || 12);
   var taxOn = (yd.taxMode || "exempt") !== "exempt";
   document.querySelectorAll(".taxField").forEach(function (el) { el.style.display = taxOn ? "" : "none"; });
   renderTax(); renderEmpUI(); renderPayroll(); renderExpButtons();
@@ -2633,7 +2630,7 @@ function guideRows() {
     if (otherIncome()) rows.push(["雑収入", otherIncome(), "決算書1ページ目『雑収入』欄へ"]);
     if (gPl("受取配当金")) rows.push(["受取配当金", gPl("受取配当金"), "決算書（損益計算書）『受取配当金』欄へ（法人税の申告では、受取配当等の益金不算入の調整が別表で必要な場合があります）"]);
     var expOrderBlue = ["租税公課", "荷造運賃", "水道光熱費", "旅費交通費", "通信費", "広告宣伝費", "接待交際費", "損害保険料", "修繕費", "消耗品費", "減価償却費", "福利厚生費", "給料賃金", "外注工賃", "利子割引料", "地代家賃", "貸倒金", "雑費", "支払手数料", "新聞図書費", "会議費"];
-    expOrderBlue.forEach(function (n) { if (gPl(n)) rows.push([n, gPl(n), "決算書1ページ目 経費の『" + n + "』欄へ"]); });
+    expOrderBlue.forEach(function (n) { if (gPl(n)) rows.push([n, gPl(n), n === "減価償却費" ? "決算書（損益計算書）『減価償却費』欄へ。法人税申告書 別表十六（一）『減価償却資産の償却額の計算に関する明細書』にも記載します" : "決算書1ページ目 経費の『" + n + "』欄へ"]); });
     rows.push(["経費計", ag.expenses, "決算書1ページ目『経費計』欄へ"]);
     rows.push(["差引金額", ag.profit, "決算書1ページ目『差引金額』欄へ"]);
     rows.push(["当期純利益", ag.profit, "損益計算書『当期純利益』欄へ。法人税申告書 別表四・別表一の基礎になります（法人税等は損金不算入のため、別表四で申告調整が必要です）"]);
@@ -2693,15 +2690,13 @@ function guideRows() {
       if (gst.salIns > 0) rows.push(["社会保険料控除", gst.salIns, "法人税申告書 第一表 所得控除の『社会保険料控除』欄へ"]);
     }
   } else if (ag.whTotal > 0) rows.push(["所得税の源泉徴収税額", ag.whTotal, "法人税申告書 別表一『所得税額の控除』欄へ"]);
-  var ln = loan_();
-  if (ln && ln.credit > 0) rows.push(["住宅借入金等特別控除", ln.credit, "法人税申告書 第一表『住宅借入金等特別控除』欄へ（税額控除）"]);
   var cyGuide = parseInt(store.currentYear, 10);
   (store.assets || []).forEach(function (a) {
     var cur = null;
     depSchedule(a).forEach(function (s) { if (s.year === cyGuide) cur = s; });
     if (!cur) return;
     var etG = effTreat_(a);
-    var dest = (isDouble() ? "決算書3ページ目" : "収支内訳書2ページ目") + "『減価償却費の計算』欄へ：取得年月 " + a.acqDate.slice(0, 4) + "年" + parseInt(a.acqDate.slice(5, 7), 10) + "月／取得価額 " + a.price.toLocaleString("ja-JP") + "円／" +
+    var dest = "法人税申告書 別表十六（一）『減価償却資産の償却額の計算に関する明細書』欄へ：取得年月 " + a.acqDate.slice(0, 4) + "年" + parseInt(a.acqDate.slice(5, 7), 10) + "月／取得価額 " + a.price.toLocaleString("ja-JP") + "円／" +
       (etG === "lump" ? "一括償却（3年均等）" : etG === "small" ? "少額減価償却資産の特例（即時償却）" : "耐用年数 " + a.years + "年・" + (a.method === "teiritsu" ? "定率法" : "定額法") + "・" + (cur.revised ? "改定償却率 " : "償却率 ") + (cur.rate != null ? cur.rate : depRate(a.years)).toFixed(3)) +
       "／本年分の償却費 " + cur.dep.toLocaleString("ja-JP") + "円／必要経費算入額 " + cur.biz.toLocaleString("ja-JP") + "円／未償却残高 " + cur.balance.toLocaleString("ja-JP") + "円";
     rows.push([a.name + "（減価償却費の計算）", cur.biz, dest]);
@@ -2710,7 +2705,7 @@ function guideRows() {
       var fyRowG = null;
       depFyRows_(a).forEach(function (s) { if (s.year === cyGuide) fyRowG = s; });
       if (fyRowG) {
-        var destFy = (isDouble() ? "決算書3ページ目" : "収支内訳書2ページ目") + "『減価償却費の計算』欄へ（事業年度FY" + cyGuide + "分：" + fyPeriodStr_(cyGuide) + "）：取得年月 " + a.acqDate.slice(0, 4) + "年" + parseInt(a.acqDate.slice(5, 7), 10) + "月／取得価額 " + a.price.toLocaleString("ja-JP") + "円／" +
+        var destFy = "法人税申告書 別表十六（一）『減価償却資産の償却額の計算に関する明細書』欄へ（事業年度FY" + cyGuide + "分：" + fyPeriodStr_(cyGuide) + "）：取得年月 " + a.acqDate.slice(0, 4) + "年" + parseInt(a.acqDate.slice(5, 7), 10) + "月／取得価額 " + a.price.toLocaleString("ja-JP") + "円／" +
           (etG === "lump" ? "一括償却（3年均等）" : etG === "small" ? "少額減価償却資産の特例（即時償却）" : "耐用年数 " + a.years + "年・" + (a.method === "teiritsu" ? "定率法" : "定額法") + "・" + (fyRowG.revised ? "改定償却率 " : "償却率 ") + (fyRowG.rate != null ? fyRowG.rate : depRate(a.years)).toFixed(3)) +
           "／本年分の償却費 " + fyRowG.dep.toLocaleString("ja-JP") + "円／必要経費算入額 " + fyRowG.biz.toLocaleString("ja-JP") + "円／未償却残高 " + fyRowG.balance.toLocaleString("ja-JP") + "円 ※この行は事業年度ベースの金額です。暦年の帳簿の仕訳額とは年ごとの配分が異なります（資産ごとの償却総額は一致します）";
         rows.push([a.name + "（減価償却費の計算・事業年度FY" + cyGuide + "分）", fyRowG.biz, destFy]);
