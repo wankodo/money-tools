@@ -96,6 +96,17 @@ ul.tight li{margin:3px 0;font-size:13.5px}
 .todo-item.done .todo-name{color:var(--mut);text-decoration:line-through}
 .todo-info{padding:6px 4px;font-size:13.5px}
 .todo-info .todo-meta{display:block;font-size:12px;color:var(--mut);margin-top:2px;line-height:1.5}
+.todo-hint{font-size:11.5px;font-weight:400;color:var(--mut);margin-left:8px;white-space:nowrap}
+.todo-badge{display:inline-block;background:#fdf3d8;border:1px solid #ecd27a;border-radius:999px;padding:0 7px;font-size:11px;line-height:1.7;color:#7a5b12;margin-left:6px;white-space:nowrap}
+.todo-item .todo-cost{display:block;font-size:11.5px;color:var(--mut);margin-top:1px;line-height:1.5}
+.todo-node{text-align:center;font-weight:700;font-size:13.5px;border-radius:999px;padding:8px 12px;margin:2px auto;max-width:430px}
+.todo-node-start{background:var(--navy);color:#fff}
+.todo-node-goal{background:var(--amber);color:#231a00;border:2px solid var(--amber-d)}
+.todo-arrow{text-align:center;color:var(--amber-d);font-size:12px;line-height:1.1;margin:1px 0}
+.todo-lane{display:flex;gap:8px;flex-wrap:wrap}
+.todo-lane .todo-box{flex:1 1 170px}
+.todo-box{border:1px solid #eee7d6;border-radius:8px;padding:8px;background:#fff}
+.todo-par{font-size:11.5px;font-weight:700;color:var(--amber-d);margin:2px 0}
 </style>
 </head>
 <body>
@@ -151,7 +162,7 @@ ul.tight li{margin:3px 0;font-size:13.5px}
 
   <div class="card fold" id="permitSection">
     <h2>業種ごとの許可（主なもの）</h2>
-    <p class="note">カテゴリ名を押すと一覧が開きます。同じ申請で開業できる業態は、業種欄にまとめて書いてあります。下の検索欄に業種名を入れると、全カテゴリから探せます。各行の「やる事リスト」ボタンを押すと、その業態で必要な手続き（共通の手続き・この業態の許可・人を雇う場合の手続き）を、チェックしながら進められるリストで開けます。</p>
+    <p class="note">カテゴリ名を押すと一覧が開きます。同じ申請で開業できる業態は、業種欄にまとめて書いてあります。下の検索欄に業種名を入れると、全カテゴリから探せます。各行の「やる事リスト」ボタンを押すと、その業態で開業するまでの流れ（開業準備・この業態の許可・共通の手続き・人を雇う場合の手続き）を、チェックしながら進められるリストで開けます。</p>
     <input type="text" id="permitSearch" class="permit-search" placeholder="業種名で検索（例：キッチンカー、民泊、美容室）" autocomplete="off">
     <p class="note" id="permitNone" style="display:none">該当する業種が見つかりません。名称を変えて探すか、所管の役所で確認してください。</p>
     <div class="subfold">
@@ -318,12 +329,13 @@ ul.tight li{margin:3px 0;font-size:13.5px}
     </div>
     <div id="todoPanel" style="display:none">
       <h3 id="todoTitle"></h3>
-      <p class="note">この業態で開業するまでの手続きを、上から順に並べたリストです。終わったものからチェックを付けて進めてください。</p>
+      <p class="note">この業態で開業するまでの流れを、上から順に並べたチェックリストです。終わったものからチェックを付けて進めてください。</p>
       <div class="todo-modes" role="group" aria-label="個人事業と会社の切り替え">
         <button type="button" id="todoModePersonal" class="todo-mode active">個人事業</button>
         <button type="button" id="todoModeCorp" class="todo-mode">会社（法人）</button>
         <button type="button" id="todoClose" class="todo-close">閉じる</button>
       </div>
+      <p class="note" style="margin-top:6px">期間と金額は目安です。期間は自治体や状況で、金額は地域・規模・自治体で変わります。</p>
       <div id="todoBody"></div>
     </div>
     <p class="note">業種によって必要な許可は大きく異なります。ここに無い業種は、開業前に所管の役所で確認してください。</p>
@@ -690,6 +702,61 @@ document.querySelectorAll(".subfold>h3").forEach(function(h){
     }
     return [s];
   }
+  /* ----- 開業準備（手続き以外）：ステージ（配列の配列）単位で並行可否を表す ----- */
+  function P(n,m,b,c){return {n:n,m:m,b:b||"",c:c||""};}
+  var PREP_PLAN=P("事業計画と資金計画を固める","売上の見込み・初期費用・運転資金を書き出し、必要な資金の総額を把握します","目安：開業の3〜6か月前から");
+  var PREP_LOAN=P("融資の相談をする（使う場合）","金融機関や日本政策金融公庫などへ、事業計画をもって早めに相談します","目安：開業の2〜3か月前から");
+  var PREP_CONSULT=P("許可の事前相談をする","候補物件の図面をもって所管の窓口（保健所・警察署など）へ相談し、基準を満たせるかと必要な手続きを確認します","目安：物件の契約前に");
+  var PREP_FULL=[
+    [PREP_PLAN],
+    [P("店舗・事務所の物件を探し、決める","許可が必要な業態は、契約前に所管の窓口へ事前相談し、その物件で基準を満たせるか確認してから契約すると安全です","目安：1〜3か月かかることも","相場：初期費用は家賃の4〜6か月分が目安（敷金・礼金・仲介手数料・前家賃など）"),
+     PREP_LOAN],
+    [P("内装工事・設備の見積もりを取り、発注する","施設基準のある業態は、基準に合うか確認してから工事します。見積もりは複数社から取るのがおすすめです","目安：2週間〜2か月","相場：内装は坪単価10万〜50万円程度が目安（設備費は別途）"),
+     PREP_CONSULT],
+    [P("仕入れ先・取引先の目星を付ける","食材・商品・材料などの仕入れ先や、業務を頼む取引先の候補を固めます","目安：開業の1〜2か月前から"),
+     P("集客の準備をする","看板、ホームページやSNS、地図サービスへの店舗情報の登録などを進めます","目安：開業の1か月前から")]
+  ];
+  var PREP_TRANSPORT=[
+    [PREP_PLAN],
+    [P("営業所・車庫の物件を探し、決める","許可の基準（車庫の広さ・前面道路など）を満たせるか、契約前に所管の窓口へ確認してから契約すると安全です","目安：1〜3か月かかることも","相場：初期費用は賃料の4〜6か月分が目安（敷金・礼金・仲介手数料・前家賃など）"),
+     PREP_LOAN],
+    [P("内装・設備の見積もりを取り、発注する","営業所の設備や点検機器などをそろえます。見積もりは複数社から取るのがおすすめです","目安：2週間〜2か月","相場：設備の内容で大きく変わります"),
+     P("車両の手配をする","購入かリースかを決め、納車までの期間を見込んで早めに発注します","目安：納車まで1〜2か月かかることも","相場：車種・新車か中古か・購入かリースかで大きく変わります"),
+     PREP_CONSULT],
+    [P("取引先・協力会社の目星を付ける","燃料・整備などの取引先や、協力会社の候補を固めます","目安：開業の1〜2か月前から"),
+     P("集客・営業の準備をする","荷主への営業活動や、ホームページ・SNSでの告知の準備を進めます","目安：開業の1か月前から")]
+  ];
+  var PREP_SIMPLE=[
+    [PREP_PLAN],
+    [PREP_LOAN,
+     P("取引先・仕事の受け先の目星を付ける","業務を頼める協力会社や、仕事の依頼元になりそうな取引先の候補を固めます","目安：開業の1〜2か月前から"),
+     P("集客の準備をする","ホームページやSNS、名刺・チラシなどの準備を進めます","目安：開業の1か月前から")]
+  ];
+  var PREP_FULL_CATS={"飲食・食品":1,"宿泊":1,"風俗・ナイト系":1,"娯楽":1,"小売・販売":1,"理美容・生活サービス":1,"医療・福祉":1};
+  function prepFor(cat){
+    if(cat==="運輸・物流")return PREP_TRANSPORT;
+    if(PREP_FULL_CATS[cat])return PREP_FULL;
+    return PREP_SIMPLE;
+  }
+  /* ----- 期間バッジ（手続き項目は種別から機械的に付け、断定的な数字は出さない） ----- */
+  function procBadge(name){
+    if(/登記/.test(name))return "目安：申請から1〜2週間";
+    if(/届出|申請書/.test(name))return "目安：提出すれば完了";
+    return "";
+  }
+  function permitKindHead(kind){return (kind||"").split("／")[0];}
+  function permitBadge(kind){
+    var t=permitKindHead(kind);
+    if(t==="届出")return "目安：提出すれば完了";
+    if(/(許可|免許|登録|指定|認定|認証)/.test(t))return "目安：申請から数週間〜2か月";
+    return "";
+  }
+  function permitCost(kind){
+    var t=permitKindHead(kind);
+    if(/(許可|免許|登録|指定|認定|認証)/.test(t))return "申請手数料がかかります（金額は自治体や区分で異なります）";
+    return "";
+  }
+  var CORP_SETUP_COST="登録免許税（資本金の0.7%。株式会社は最低15万円、合同会社は最低6万円）。株式会社は定款認証手数料（資本金により3万〜5万円）も別途かかります";
   var permits=[];
   section.querySelectorAll(".subfold").forEach(function(f){
     var h3=f.querySelector("h3"); if(!h3)return;
@@ -707,45 +774,71 @@ document.querySelectorAll(".subfold>h3").forEach(function(h){
     });
   });
   var current=-1, mode="personal", state={};
-  function itemHtml(layer,i,name,meta1,meta2){
+  function itemHtml(layer,i,name,meta1,meta2,badge,cost,boxed){
     var key=current+"|"+layer+"|"+(layer==="c"?mode:"-")+"|"+i;
     var on=!!state[key];
-    var html='<label class="todo-item'+(on?" done":"")+'"><input type="checkbox" data-key="'+key+'"'+(on?" checked":"")+'>'
+    var html='<label class="todo-item'+(boxed?" todo-box":"")+(on?" done":"")+'"><input type="checkbox" data-key="'+key+'"'+(on?" checked":"")+'>'
       +'<span><span class="todo-name">'+esc(name)+'</span>'
+      +(badge?'<span class="todo-badge">'+esc(badge)+'</span>':"")
       +'<span class="todo-meta">'+esc(meta1)+'</span>';
     if(meta2)html+='<span class="todo-meta">'+esc(meta2)+'</span>';
+    if(cost)html+='<span class="todo-cost">費用：'+esc(cost)+'</span>';
     return html+'</span></label>';
   }
+  var ARROW='<div class="todo-arrow" aria-hidden="true">▼</div>';
   function renderTodo(){
     if(current<0)return;
     var rec=permits[current];
     $("todoTitle").textContent=rec.name+" のやる事リスト";
     $("todoModePersonal").classList.toggle("active",mode==="personal");
     $("todoModeCorp").classList.toggle("active",mode==="corp");
-    var html="";
-    var common=(mode==="personal")?PERSONAL:CORP;
-    html+='<div class="todo-layer"><h4>'+(mode==="personal"?"共通の手続き（個人で事業を始める時）":"共通の手続き（会社を作る時）")+'</h4>';
-    common.forEach(function(it,i){
-      html+=itemHtml("c",i,it.name,"提出先："+it.dest+"　／　期限："+it.due,"");
+    var blocks=[];
+    blocks.push('<div class="todo-node todo-node-start">このページで全体像を確認</div>');
+    /* 1. 開業準備（手続き以外） */
+    var prep=prepFor(rec.cat), flat=0, stages=[];
+    prep.forEach(function(stage){
+      var items=stage.map(function(it){
+        var h=itemHtml("r",flat,it.n,it.m,"",it.b,it.c,stage.length>1); flat++; return h;
+      });
+      if(stage.length>1)stages.push('<p class="todo-par">並行して進められます</p><div class="todo-lane">'+items.join("")+'</div>');
+      else stages.push(items.join(""));
     });
-    html+='</div>';
-    html+='<div class="todo-layer"><h4>この業態の許可・届出（'+esc(rec.cat)+'）</h4>';
+    blocks.push('<div class="todo-layer"><h4>開業準備（手続き以外）<span class="todo-hint">まず最初に</span></h4>'
+      +'<p class="note" style="margin:2px 0 4px">手続き以外に、早めに動いた方がいい準備です（一般的な目安）。</p>'
+      +stages.join(ARROW)+'</div>');
+    /* 2. この業態の許可・届出 */
+    var phtml='<div class="todo-layer"><h4>この業態の許可・届出（'+esc(rec.cat)+'）<span class="todo-hint">物件が決まったら</span></h4>';
     if(rec.kind==="なし"){
-      html+='<div class="todo-info">この業態に固有の許可・届出はありません。'
+      phtml+='<div class="todo-info">この業態に固有の許可・届出はありません。'
         +(rec.note?'<span class="todo-meta">'+esc(rec.note)+'</span>':"")
         +'</div>';
     }else{
-      splitItems(rec.item).forEach(function(nm,i){
-        html+=itemHtml("p",i,nm,"種別・根拠法令："+rec.kind+"　／　提出先："+rec.dest,"時期・備考："+rec.note);
+      var pb=permitBadge(rec.kind), pc=permitCost(rec.kind);
+      var pitems=splitItems(rec.item).map(function(nm,i){
+        return itemHtml("p",i,nm,"種別・根拠法令："+rec.kind+"　／　提出先："+rec.dest,"時期・備考："+rec.note,pb,pc,false);
       });
+      phtml+=pitems.join(ARROW);
     }
-    html+='</div>';
-    html+='<div class="todo-layer todo-layer-hire"><h4>人を雇う場合（個人・法人共通）</h4><p class="note" style="margin:2px 0 4px">人を雇う場合だけ必要です。</p>';
-    HIRING.forEach(function(it,i){
-      html+=itemHtml("h",i,it.name,"提出先："+it.dest+"　／　期限："+it.due,"");
+    phtml+='</div>';
+    blocks.push(phtml);
+    /* 3. 開業の届出（共通の手続き） */
+    var common=(mode==="personal")?PERSONAL:CORP;
+    var chtml='<div class="todo-layer"><h4>'+(mode==="personal"?"共通の手続き（個人で事業を始める時）":"共通の手続き（会社を作る時）")+'<span class="todo-hint">開業の前後に</span></h4>';
+    var citems=common.map(function(it,i){
+      var cost=(mode==="corp"&&/設立登記/.test(it.name))?CORP_SETUP_COST:"";
+      return itemHtml("c",i,it.name,"提出先："+it.dest+"　／　期限："+it.due,"",procBadge(it.name),cost,false);
     });
-    html+='</div>';
-    body.innerHTML=html;
+    chtml+=citems.join(ARROW)+'</div>';
+    blocks.push(chtml);
+    /* 4. 人を雇う場合 */
+    var hhtml='<div class="todo-layer todo-layer-hire"><h4>人を雇う場合（個人・法人共通）<span class="todo-hint">人を雇う時に</span></h4><p class="note" style="margin:2px 0 4px">人を雇う場合だけ必要です。</p>';
+    var hitems=HIRING.map(function(it,i){
+      return itemHtml("h",i,it.name,"提出先："+it.dest+"　／　期限："+it.due,"",procBadge(it.name),"",false);
+    });
+    hhtml+=hitems.join(ARROW)+'</div>';
+    blocks.push(hhtml);
+    blocks.push('<div class="todo-node todo-node-goal">オープン</div>');
+    body.innerHTML=blocks.join(ARROW);
   }
   function openTodo(idx){
     current=idx;
