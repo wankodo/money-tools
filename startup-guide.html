@@ -80,6 +80,9 @@ ul.tight{margin:6px 0;padding-left:20px}
 ul.tight li{margin:3px 0;font-size:13.5px}
 .todo-btn{margin-top:5px;background:#fff;border:1px solid var(--navy);color:var(--navy);border-radius:6px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer}
 .todo-btn:hover{background:var(--navy);color:#fff}
+.todo-picks{padding:2px 10px 8px}
+.todo-pick{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin:6px 0;font-size:13.5px;cursor:pointer;color:var(--ink);font-family:inherit}
+.todo-pick:hover{border-color:var(--amber);background:#fffdf4}
 #todoPanel{border:2px solid var(--amber);border-radius:10px;padding:12px 14px;margin:14px 0;background:#fffdf4}
 #todoPanel h3{margin:0 0 6px;font-size:16px;color:var(--navy)}
 .todo-modes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 2px}
@@ -162,7 +165,7 @@ ul.tight li{margin:3px 0;font-size:13.5px}
 
   <div class="card fold" id="permitSection">
     <h2>業種ごとの許可（主なもの）</h2>
-    <p class="note">カテゴリ名を押すと一覧が開きます。同じ申請で開業できる業態は、業種欄にまとめて書いてあります。下の検索欄に業種名を入れると、全カテゴリから探せます。各行の「やる事リスト」ボタンを押すと、その業態で開業するまでの流れ（開業準備・この業態の許可・共通の手続き・人を雇う場合の手続き）を、チェックしながら進められるリストで開けます。</p>
+    <p class="note">カテゴリ名を押すと一覧が開きます。同じ申請で開業できる業態は、業種欄にまとめて書いてあります。下の検索欄に業種名を入れると、全カテゴリから探せます。その業態で開業するまでの流れは、下の「業種ごとのやる事」で、チェックしながら進められるリストで見られます。</p>
     <input type="text" id="permitSearch" class="permit-search" placeholder="業種名で検索（例：キッチンカー、民泊、美容室）" autocomplete="off">
     <p class="note" id="permitNone" style="display:none">該当する業種が見つかりません。名称を変えて探すか、所管の役所で確認してください。</p>
     <div class="subfold">
@@ -327,6 +330,15 @@ ul.tight li{margin:3px 0;font-size:13.5px}
         <tr><td>暗号資産交換業（仮想通貨交換業）</td><td>暗号資産交換業登録</td><td>登録／資金決済法</td><td>内閣総理大臣（窓口は金融庁・財務局）</td><td>営業開始前。法人のみです</td></tr>
       </table></div>
     </div>
+    <p class="note">業種によって必要な許可は大きく異なります。ここに無い業種は、開業前に所管の役所で確認してください。</p>
+  </div>
+
+  <div class="card fold" id="todoSection">
+    <h2>業種ごとのやる事</h2>
+    <p class="note">カテゴリ名を押すと業態の一覧が開きます。業態名を押すと、その業態で開業するまでの流れ（開業準備・この業態の許可・共通の手続き・人を雇う場合の手続き）を、チェックしながら進められるリストで開けます。下の検索欄に業種名を入れると、全カテゴリから探せます。</p>
+    <input type="text" id="todoSearch" class="permit-search" placeholder="業種名で検索（例：キッチンカー、民泊、美容室）" autocomplete="off">
+    <p class="note" id="todoNone" style="display:none">該当する業種が見つかりません。名称を変えて探すか、所管の役所で確認してください。</p>
+    <div id="todoList"></div>
     <div id="todoPanel" style="display:none">
       <h3 id="todoTitle"></h3>
       <p class="note">この業態で開業するまでの流れを、上から順に並べたチェックリストです。終わったものからチェックを付けて進めてください。</p>
@@ -338,9 +350,7 @@ ul.tight li{margin:3px 0;font-size:13.5px}
       <p class="note" style="margin-top:6px">期間と金額は目安です。期間は自治体や状況で、金額は地域・規模・自治体で変わります。</p>
       <div id="todoBody"></div>
     </div>
-    <p class="note">業種によって必要な許可は大きく異なります。ここに無い業種は、開業前に所管の役所で確認してください。</p>
   </div>
-
 
   <div class="card fold">
     <h2>人を雇う時（個人・法人共通）</h2>
@@ -765,14 +775,68 @@ document.querySelectorAll(".subfold>h3").forEach(function(h){
       if(tr.querySelector("th"))return;
       var c=tr.querySelectorAll("td"); if(c.length<5)return;
       var rec={cat:cat,name:c[0].textContent.trim(),item:c[1].textContent.trim(),kind:c[2].textContent.trim(),dest:c[3].textContent.trim(),note:c[4].textContent.trim()};
-      var idx=permits.length; permits.push(rec);
-      var btn=document.createElement("button");
-      btn.type="button"; btn.className="todo-btn"; btn.textContent="やる事リスト";
-      btn.addEventListener("click",function(){openTodo(idx);});
-      c[0].appendChild(document.createElement("br"));
-      c[0].appendChild(btn);
+      permits.push(rec);
     });
   });
+  /* ----- 「業種ごとのやる事」カードの業態リスト生成と検索 ----- */
+  var listBox=$("todoList");
+  var pickFolds=[];
+  if(listBox){
+    var catOrder=[], catMap={};
+    permits.forEach(function(rec,idx){
+      if(!catMap[rec.cat]){catMap[rec.cat]=[];catOrder.push(rec.cat);}
+      catMap[rec.cat].push(idx);
+    });
+    catOrder.forEach(function(cat){
+      var fold=document.createElement("div"); fold.className="subfold";
+      var h3=document.createElement("h3"); h3.textContent=cat;
+      h3.addEventListener("click",function(){fold.classList.toggle("open");});
+      fold.appendChild(h3);
+      var box=document.createElement("div"); box.className="todo-picks";
+      var picks=[];
+      catMap[cat].forEach(function(idx){
+        var b=document.createElement("button");
+        b.type="button"; b.className="todo-pick"; b.textContent=permits[idx].name;
+        b.setAttribute("data-idx",idx);
+        b.addEventListener("click",function(){openTodo(idx);});
+        box.appendChild(b); picks.push(b);
+      });
+      fold.appendChild(box);
+      listBox.appendChild(fold);
+      pickFolds.push({fold:fold,picks:picks});
+    });
+    var tinput=$("todoSearch"), tnone=$("todoNone");
+    if(tinput){
+      function tnorm(s){return (s||"").toLowerCase().replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0x60);});}
+      var tsaved=null;
+      tinput.addEventListener("input",function(){
+        var q=tnorm(tinput.value).replace(/\s+/g,"");
+        if(!q){
+          pickFolds.forEach(function(g,i){
+            g.fold.style.display="";
+            if(tsaved)g.fold.classList.toggle("open",tsaved[i]);
+            g.picks.forEach(function(b){b.style.display="";});
+          });
+          tsaved=null; if(tnone)tnone.style.display="none"; return;
+        }
+        if(!tsaved)tsaved=pickFolds.map(function(g){return g.fold.classList.contains("open");});
+        var hits=0;
+        pickFolds.forEach(function(g){
+          var fhit=0;
+          g.picks.forEach(function(b){
+            var rec=permits[+b.getAttribute("data-idx")];
+            var txt=tnorm(rec.name+" "+rec.item+" "+rec.kind+" "+rec.cat).replace(/\s+/g,"");
+            var ok=txt.indexOf(q)>=0;
+            b.style.display=ok?"":"none"; if(ok)fhit++;
+          });
+          g.fold.style.display=fhit?"":"none";
+          g.fold.classList.toggle("open",fhit>0);
+          hits+=fhit;
+        });
+        if(tnone)tnone.style.display=hits?"none":"";
+      });
+    }
+  }
   var current=-1, mode="personal", state={};
   function itemHtml(layer,i,name,meta1,meta2,badge,cost,boxed){
     var key=current+"|"+layer+"|"+(layer==="c"?mode:"-")+"|"+i;
