@@ -78,6 +78,24 @@ footer{margin:18px 0 30px}
 .credit{font-size:12px;color:var(--mut);text-align:center;margin:4px 0}
 ul.tight{margin:6px 0;padding-left:20px}
 ul.tight li{margin:3px 0;font-size:13.5px}
+.todo-btn{margin-top:5px;background:#fff;border:1px solid var(--navy);color:var(--navy);border-radius:6px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer}
+.todo-btn:hover{background:var(--navy);color:#fff}
+#todoPanel{border:2px solid var(--amber);border-radius:10px;padding:12px 14px;margin:14px 0;background:#fffdf4}
+#todoPanel h3{margin:0 0 6px;font-size:16px;color:var(--navy)}
+.todo-modes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 2px}
+.todo-mode{background:#fff;border:1px solid var(--navy);color:var(--navy);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.todo-mode.active{background:var(--navy);color:#fff}
+.todo-close{margin-left:auto;background:#fff;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+.todo-layer{margin:12px 0}
+.todo-layer h4{margin:0 0 4px;font-size:14px;color:var(--navy);border-left:4px solid var(--amber);padding-left:7px}
+.todo-layer-hire{background:var(--soft);border:1px dashed #ecd27a;border-radius:8px;padding:10px 12px}
+.todo-layer-hire h4{border-left-color:var(--amber-d)}
+.todo-item{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-bottom:1px solid #eee7d6;font-size:13.5px;cursor:pointer}
+.todo-item input{margin-top:3px;width:16px;height:16px;flex:none}
+.todo-item .todo-meta{display:block;font-size:12px;color:var(--mut);margin-top:2px;line-height:1.5}
+.todo-item.done .todo-name{color:var(--mut);text-decoration:line-through}
+.todo-info{padding:6px 4px;font-size:13.5px}
+.todo-info .todo-meta{display:block;font-size:12px;color:var(--mut);margin-top:2px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -133,7 +151,7 @@ ul.tight li{margin:3px 0;font-size:13.5px}
 
   <div class="card fold" id="permitSection">
     <h2>業種ごとの許可（主なもの）</h2>
-    <p class="note">カテゴリ名を押すと一覧が開きます。同じ申請で開業できる業態は、業種欄にまとめて書いてあります。下の検索欄に業種名を入れると、全カテゴリから探せます。</p>
+    <p class="note">カテゴリ名を押すと一覧が開きます。同じ申請で開業できる業態は、業種欄にまとめて書いてあります。下の検索欄に業種名を入れると、全カテゴリから探せます。各行の「やる事リスト」ボタンを押すと、その業態で必要な手続き（共通の手続き・この業態の許可・人を雇う場合の手続き）を、チェックしながら進められるリストで開けます。</p>
     <input type="text" id="permitSearch" class="permit-search" placeholder="業種名で検索（例：キッチンカー、民泊、美容室）" autocomplete="off">
     <p class="note" id="permitNone" style="display:none">該当する業種が見つかりません。名称を変えて探すか、所管の役所で確認してください。</p>
     <div class="subfold">
@@ -297,6 +315,16 @@ ul.tight li{margin:3px 0;font-size:13.5px}
         <tr><td>金融商品取引業（証券・投資助言・投資運用等）</td><td>金融商品取引業登録</td><td>登録／金融商品取引法</td><td>内閣総理大臣（窓口は金融庁・財務局）</td><td>営業開始前。区分ごとに資本金・体制の要件が大きく異なります</td></tr>
         <tr><td>暗号資産交換業（仮想通貨交換業）</td><td>暗号資産交換業登録</td><td>登録／資金決済法</td><td>内閣総理大臣（窓口は金融庁・財務局）</td><td>営業開始前。法人のみです</td></tr>
       </table></div>
+    </div>
+    <div id="todoPanel" style="display:none">
+      <h3 id="todoTitle"></h3>
+      <p class="note">この業態で開業するまでの手続きを、上から順に並べたリストです。終わったものからチェックを付けて進めてください。</p>
+      <div class="todo-modes" role="group" aria-label="個人事業と会社の切り替え">
+        <button type="button" id="todoModePersonal" class="todo-mode active">個人事業</button>
+        <button type="button" id="todoModeCorp" class="todo-mode">会社（法人）</button>
+        <button type="button" id="todoClose" class="todo-close">閉じる</button>
+      </div>
+      <div id="todoBody"></div>
     </div>
     <p class="note">業種によって必要な許可は大きく異なります。ここに無い業種は、開業前に所管の役所で確認してください。</p>
   </div>
@@ -621,6 +649,120 @@ document.querySelectorAll(".subfold>h3").forEach(function(h){
     });
     none.style.display=hits?"none":"";
   });
+})();
+
+/* ---------- 業態ごとの やる事リスト ---------- */
+(function(){
+  var section=$("permitSection"); if(!section)return;
+  var panel=$("todoPanel"), body=$("todoBody"); if(!panel||!body)return;
+  function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function cardRows(title){
+    var cards=document.querySelectorAll(".card.fold"), out=[];
+    for(var i=0;i<cards.length;i++){
+      var h=cards[i].querySelector("h2");
+      if(h && h.textContent.trim()===title){
+        cards[i].querySelectorAll("table tr").forEach(function(tr){
+          if(tr.querySelector("th"))return;
+          var c=tr.querySelectorAll("td");
+          if(c.length>=3)out.push({name:c[0].textContent.trim(),dest:c[1].textContent.trim(),due:c[2].textContent.trim()});
+        });
+        return out;
+      }
+    }
+    return out;
+  }
+  var PERSONAL=cardRows("個人で事業を始める時");
+  var CORP=cardRows("会社を作る時");
+  var HIRING=cardRows("人を雇う時（個人・法人共通）");
+  function splitItems(s){
+    var parts=[],depth=0,cur="";
+    for(var i=0;i<s.length;i++){var ch=s.charAt(i);
+      if(ch==="（"||ch==="(")depth++;
+      else if(ch==="）"||ch===")")depth=Math.max(0,depth-1);
+      if(ch==="／"&&depth===0){parts.push(cur);cur="";}else{cur+=ch;}
+    }
+    parts.push(cur);
+    parts=parts.map(function(p){return p.trim();}).filter(function(p){return p;});
+    if(parts.length>1){
+      var kw=/(許可|届出|開設届|登録|免許|認定|指定|申請|認証)/;
+      var all=parts.every(function(p){return kw.test(p);});
+      if(all)return parts;
+    }
+    return [s];
+  }
+  var permits=[];
+  section.querySelectorAll(".subfold").forEach(function(f){
+    var h3=f.querySelector("h3"); if(!h3)return;
+    var cat=h3.textContent.trim();
+    f.querySelectorAll("table tr").forEach(function(tr){
+      if(tr.querySelector("th"))return;
+      var c=tr.querySelectorAll("td"); if(c.length<5)return;
+      var rec={cat:cat,name:c[0].textContent.trim(),item:c[1].textContent.trim(),kind:c[2].textContent.trim(),dest:c[3].textContent.trim(),note:c[4].textContent.trim()};
+      var idx=permits.length; permits.push(rec);
+      var btn=document.createElement("button");
+      btn.type="button"; btn.className="todo-btn"; btn.textContent="やる事リスト";
+      btn.addEventListener("click",function(){openTodo(idx);});
+      c[0].appendChild(document.createElement("br"));
+      c[0].appendChild(btn);
+    });
+  });
+  var current=-1, mode="personal", state={};
+  function itemHtml(layer,i,name,meta1,meta2){
+    var key=current+"|"+layer+"|"+(layer==="c"?mode:"-")+"|"+i;
+    var on=!!state[key];
+    var html='<label class="todo-item'+(on?" done":"")+'"><input type="checkbox" data-key="'+key+'"'+(on?" checked":"")+'>'
+      +'<span><span class="todo-name">'+esc(name)+'</span>'
+      +'<span class="todo-meta">'+esc(meta1)+'</span>';
+    if(meta2)html+='<span class="todo-meta">'+esc(meta2)+'</span>';
+    return html+'</span></label>';
+  }
+  function renderTodo(){
+    if(current<0)return;
+    var rec=permits[current];
+    $("todoTitle").textContent=rec.name+" のやる事リスト";
+    $("todoModePersonal").classList.toggle("active",mode==="personal");
+    $("todoModeCorp").classList.toggle("active",mode==="corp");
+    var html="";
+    var common=(mode==="personal")?PERSONAL:CORP;
+    html+='<div class="todo-layer"><h4>'+(mode==="personal"?"共通の手続き（個人で事業を始める時）":"共通の手続き（会社を作る時）")+'</h4>';
+    common.forEach(function(it,i){
+      html+=itemHtml("c",i,it.name,"提出先："+it.dest+"　／　期限："+it.due,"");
+    });
+    html+='</div>';
+    html+='<div class="todo-layer"><h4>この業態の許可・届出（'+esc(rec.cat)+'）</h4>';
+    if(rec.kind==="なし"){
+      html+='<div class="todo-info">この業態に固有の許可・届出はありません。'
+        +(rec.note?'<span class="todo-meta">'+esc(rec.note)+'</span>':"")
+        +'</div>';
+    }else{
+      splitItems(rec.item).forEach(function(nm,i){
+        html+=itemHtml("p",i,nm,"種別・根拠法令："+rec.kind+"　／　提出先："+rec.dest,"時期・備考："+rec.note);
+      });
+    }
+    html+='</div>';
+    html+='<div class="todo-layer todo-layer-hire"><h4>人を雇う場合（個人・法人共通）</h4><p class="note" style="margin:2px 0 4px">人を雇う場合だけ必要です。</p>';
+    HIRING.forEach(function(it,i){
+      html+=itemHtml("h",i,it.name,"提出先："+it.dest+"　／　期限："+it.due,"");
+    });
+    html+='</div>';
+    body.innerHTML=html;
+  }
+  function openTodo(idx){
+    current=idx;
+    panel.style.display="";
+    renderTodo();
+    panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  body.addEventListener("change",function(e){
+    var t=e.target;
+    if(!t||t.type!=="checkbox")return;
+    state[t.getAttribute("data-key")]=t.checked;
+    var lab=t.closest?t.closest("label"):null;
+    if(lab)lab.classList.toggle("done",t.checked);
+  });
+  $("todoModePersonal").addEventListener("click",function(){mode="personal";renderTodo();});
+  $("todoModeCorp").addEventListener("click",function(){mode="corp";renderTodo();});
+  $("todoClose").addEventListener("click",function(){panel.style.display="none";});
 })();
 </script>
 </body>
