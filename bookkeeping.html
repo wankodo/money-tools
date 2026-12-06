@@ -4,6 +4,8 @@
 <script>try{var _t=localStorage.getItem("ido_theme_v1");if(_t==="andy"||_t==="kuma")document.documentElement.dataset.theme=_t;}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12283f">
+<link rel="manifest" href="manifest.webmanifest">
 <title>帳簿ツール（確定申告補助）</title>
 <meta name="description" content="入ってきたお金と出ていくお金を入力するだけで、複式簿記の帳簿と確定申告への転記ガイドが作れる無料ツール。データはこの端末の中だけに保存されます。">
 <link rel="icon" type="image/svg+xml" href="favicon-bookkeeping.svg">
@@ -79,7 +81,15 @@ th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertic
 th{background:#f0ead9;color:var(--navy);font-size:12.5px;white-space:nowrap}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.tot td{font-weight:800;background:var(--soft)}
-.tblwrap{overflow-x:auto}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.card.fold h2:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.err-msg{color:var(--red);font-weight:700;font-size:13px;margin:4px 0 0}
+input[aria-invalid="true"]{border-color:var(--red);border-width:2px}
+.chk-done{color:var(--green);font-weight:700}
+.chk-todo{color:var(--red);font-weight:700}
+.chk-na{color:var(--mut)}
+@media(max-width:640px){table{font-size:12.5px}th,td{padding:6px 6px}.card{padding:12px}.btn{padding:11px 14px}}
 .badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;margin-left:5px;vertical-align:middle;white-space:nowrap}
 .bd-ded{background:#fde9c8;color:#8a5a00;border:1px solid #e3b959}
 .bd-fixed{background:#dbe7f5;color:var(--navy);border:1px solid #9db9d6}
@@ -243,15 +253,17 @@ gtag('config', 'G-QQ4435VBMK');
     <div class="sumcard"><div class="lab">差引（今の収支）</div><div class="val" id="sumBalance">¥0</div></div>
   </div>
   <p class="note">上の合計は集計タブの損益計算書と同じ計算です。振替（資金の移動）・借入・返済の元本は収入・支出に含めません。</p>
-  <div id="lockBar" class="lockbar" style="display:none"></div>
-  <div id="saveWarn" class="lockbar" style="display:none;border:2px solid #c0392b;background:#fdf0ef;color:#7b1d12"></div>
+  <div id="lockBar" class="lockbar" role="alert" style="display:none"></div>
+  <div id="saveWarn" class="lockbar" role="alert" style="display:none;border:2px solid #c0392b;background:#fdf0ef;color:#7b1d12"></div>
+  <div id="tabWarn" class="lockbar" role="alert" style="display:none;border:2px solid #c0392b;background:#fdf0ef;color:#7b1d12"></div>
+  <div id="swWarn" class="lockbar" role="status" style="display:none;border:2px solid #2e7d32;background:#eef7ee;color:#14532d"></div>
 
-  <div class="tabs" id="tabBar">
-    <button data-tab="input" class="on">入力</button>
-    <button data-tab="list">一覧</button>
-    <button data-tab="summary">集計</button>
-    <button data-tab="io">入出力</button>
-    <button data-tab="settings">設定</button>
+  <div class="tabs" id="tabBar" role="tablist" aria-label="画面の切り替え">
+    <button data-tab="input" class="on" role="tab" aria-selected="true">入力</button>
+    <button data-tab="list" role="tab" aria-selected="false">一覧</button>
+    <button data-tab="summary" role="tab" aria-selected="false">集計</button>
+    <button data-tab="io" role="tab" aria-selected="false">入出力</button>
+    <button data-tab="settings" role="tab" aria-selected="false">設定</button>
   </div>
 
   <div class="tabpage on" id="tab-input">
@@ -278,6 +290,10 @@ gtag('config', 'G-QQ4435VBMK');
               <option value="credit">掛け（あとで入金）</option>
             </select>
           </div>
+        </div>
+        <div class="bankField" style="display:none">
+          <label class="flabel" for="inBank">入金先の口座（銀行の場合）</label>
+          <select id="inBank"></select>
         </div>
         <label class="flabel" for="inWh">源泉徴収額（円・任意）</label>
         <input type="text" inputmode="numeric" id="inWh" min="0" step="1" placeholder="例：10210">
@@ -316,6 +332,10 @@ gtag('config', 'G-QQ4435VBMK');
             </select>
           </div>
         </div>
+        <div class="bankField" style="display:none">
+          <label class="flabel" for="exBank">出金元の口座（銀行の場合）</label>
+          <select id="exBank"></select>
+        </div>
         <label class="flabel" for="exWh">源泉徴収額（円・任意）</label>
         <input type="text" inputmode="numeric" id="exWh" min="0" step="1" placeholder="例：10210">
         <p class="note" id="exNetInfo"></p>
@@ -353,6 +373,14 @@ gtag('config', 'G-QQ4435VBMK');
         </div>
         <label class="flabel" for="trAmount">金額（円）</label>
         <input type="text" inputmode="numeric" id="trAmount" min="0" step="1" placeholder="例：100000">
+        <div class="bankField" style="display:none">
+          <label class="flabel" for="trBankFrom">移動元の口座（移動元が普通預金の場合）</label>
+          <select id="trBankFrom"></select>
+        </div>
+        <div class="bankField" style="display:none">
+          <label class="flabel" for="trBankTo">移動先の口座（移動先が普通預金の場合）</label>
+          <select id="trBankTo"></select>
+        </div>
         <label class="flabel" for="trMemo">摘要</label>
         <input type="text" id="trMemo" placeholder="例：銀行から現金へ">
         <button class="btn" id="trAdd">振替を追加</button>
@@ -387,6 +415,10 @@ gtag('config', 'G-QQ4435VBMK');
         <div class="taxField">
           <label class="flabel" for="rtTax">消費税の区分</label>
           <select id="rtTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+        </div>
+        <div class="bankField" style="display:none">
+          <label class="flabel" for="rtBank">返金・返金を受けた口座（銀行の場合）</label>
+          <select id="rtBank"></select>
         </div>
         <label class="flabel" for="rtMemo">摘要</label>
         <input type="text" id="rtMemo" placeholder="例：○○商店 返品">
@@ -428,7 +460,11 @@ gtag('config', 'G-QQ4435VBMK');
           </select>
         </div>
       </div>
-      <label class="flabel" for="bwMemo">摘要</label>
+      <div class="bankField" style="display:none">
+          <label class="flabel" for="bwBank">借入・返済の口座（銀行の場合）</label>
+          <select id="bwBank"></select>
+        </div>
+        <label class="flabel" for="bwMemo">摘要</label>
       <input type="text" id="bwMemo" placeholder="例：○○銀行 事業資金">
       <button class="btn" id="bwAdd">借入・返済を追加</button>
     </div>
@@ -469,6 +505,10 @@ gtag('config', 'G-QQ4435VBMK');
           <div class="taxField">
           <label class="flabel" for="fxTax">消費税の区分</label>
           <select id="fxTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+        </div>
+        <div class="bankField" style="display:none">
+          <label class="flabel" for="fxBank">引き落としの口座（銀行の場合）</label>
+          <select id="fxBank"></select>
         </div>
         <label class="flabel" for="fxMemo">摘要</label>
           <input type="text" id="fxMemo" placeholder="例：事務所 家賃">
@@ -519,7 +559,11 @@ gtag('config', 'G-QQ4435VBMK');
             <input type="text" inputmode="numeric" id="mnAmount" min="0" step="1">
           </div>
           <div>
-            <label class="flabel" for="mnMemo">摘要</label>
+            <div class="bankField" style="display:none">
+          <label class="flabel" for="mnBank">口座（借方・貸方に普通預金がある場合）</label>
+          <select id="mnBank"></select>
+        </div>
+        <label class="flabel" for="mnMemo">摘要</label>
             <input type="text" id="mnMemo">
         <p class="note">摘要は自由記入欄です。マイナンバーをはじめとする個人情報は入力しないでください。万が一入力された場合でも、その機密性について当ツールでは責任を負いかねます。</p>
           </div>
@@ -780,6 +824,7 @@ gtag('config', 'G-QQ4435VBMK');
         </table>
       </div>
       <p class="note" id="slipCheck"></p>
+      <div id="slipRecon"></div>
     </div>
     <div class="card fold" data-fold="payroll">
       <h2>給与の窓</h2>
@@ -896,6 +941,26 @@ gtag('config', 'G-QQ4435VBMK');
   <div class="tabpage" id="tab-summary">
     <div id="smallWarn"></div>
     <div class="card">
+      <h2>申告・提出の期限</h2>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>書類</th><th>期限</th><th>あと</th></tr></thead>
+          <tbody id="deadlineBody"></tbody>
+        </table>
+      </div>
+      <p class="note" id="deadlineNote"></p>
+    </div>
+    <div class="card">
+      <h2>申告までのチェックリスト</h2>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>状態</th><th>やること</th><th>今の状態</th><th>確認済みにする</th></tr></thead>
+          <tbody id="checklistBody"></tbody>
+        </table>
+      </div>
+      <p class="note">状態は帳簿の記録から自動で判定しています。自動で判定できないものは、右のチェックで「確認済み」にできます（この年のデータに保存されます）。</p>
+    </div>
+    <div class="card">
       <h2>集計（損益計算書の形）</h2>
       <div class="tblwrap">
         <table>
@@ -956,7 +1021,7 @@ gtag('config', 'G-QQ4435VBMK');
       <h3>支払調書のための支払先別集計</h3>
       <div class="tblwrap">
         <table>
-          <thead><tr><th>支払先</th><th>住所</th><th>区分</th><th class="num">件数</th><th class="num">支払総額</th><th class="num">源泉徴収額</th></tr></thead>
+          <thead><tr><th>支払先</th><th>住所</th><th>区分</th><th class="num">件数</th><th class="num">支払総額</th><th class="num">源泉徴収額</th><th>支払調書の提出要否（目安）</th></tr></thead>
           <tbody id="payeeBody"></tbody>
         </table>
       </div>
@@ -974,8 +1039,9 @@ gtag('config', 'G-QQ4435VBMK');
       <input type="text" id="pmAddress" placeholder="例：東京都台東区○○ 1-2-3">
       <div class="row"><button class="btn" id="pmSave">支払先の情報を保存</button></div>
       <p class="note">支払調書の作成に使う、支払先の住所と区分を登録する場所です。マイナンバーはこのツールの対象外です。絶対に入力しないでください。マイナンバーは別途ご自身で保管し、CSVを出力した後に、各自で照合してCSVの空欄へ入力してください。</p>
-      <p class="note">源泉徴収した支出のうち、支払先が入力されているものを集計しています。この数字をもとに、支払先ごとに「報酬、料金、契約金及び賞金の支払調書」を作成します。支払先は完全一致でまとめられるので、同じ相手は同じ表記で入れてください。</p>
+      <p class="note">支払先が入力されている支出をすべて集計しています（源泉徴収していない支払いも含みます）。支払調書の提出要否は、源泉徴収の有無とは関係なく、区分と同一人への年間の支払総額で決まります（原則として消費税込みの金額で判定）。「提出が必要（目安）」の相手については、区分欄の内容が正しいか確認のうえ、支払調書を作成してください。区分が未登録の場合は、一般的な報酬・料金等（年間5万円超で提出）として判定しています。支払先は完全一致でまとめられるので、同じ相手は同じ表記で入れてください。</p>
       <div id="taxFormsBlock">
+      <div id="payrollSummaryBlock">
       <h3>給与支払報告書・源泉徴収票のための集計</h3>
       <div class="tblwrap">
         <table>
@@ -985,6 +1051,7 @@ gtag('config', 'G-QQ4435VBMK');
       </div>
       <p class="note" id="payrollTotal"></p>
       <p class="note">給与支払報告書は、翌年1月31日までに、従業員の住所地の市区町村へ提出します。給与所得の源泉徴収票は本人へ交付し、一定の範囲の人は税務署へも提出します。個人番号（マイナンバー）はこのツールの対象外で、CSVでは空欄になります。別途保管の番号を各自で照合して入力してください。</p>
+      </div>
       <h3>所得税徴収高計算書のための月別集計</h3>
       <div class="tblwrap">
         <table>
@@ -1014,6 +1081,27 @@ gtag('config', 'G-QQ4435VBMK');
       <p id="bsCheck"></p>
       <p class="note">期首残高は「設定」タブで入力できます。期首の現金・預金と元入金が釣り合っていないと、ここの合計も一致しません。</p>
     </div>
+    <div class="card" id="bankCard">
+      <h2>口座別の残高と銀行残高との照合</h2>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>口座</th><th class="num">帳簿の残高</th><th>通帳・明細の実残高（円）</th><th class="num">差額（実残高 − 帳簿）</th><th>照合日</th></tr></thead>
+          <tbody id="bankBody"></tbody>
+        </table>
+      </div>
+      <p class="note" id="bankNote"></p>
+    </div>
+    <div class="card" id="trialCard">
+      <h2>合計残高試算表</h2>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>科目</th><th class="num">借方合計</th><th class="num">貸方合計</th><th class="num">借方残高</th><th class="num">貸方残高</th></tr></thead>
+          <tbody id="trialBody"></tbody>
+        </table>
+      </div>
+      <p class="note" id="trialCheck"></p>
+      <button class="btn btn-ghost" data-exp="trial">合計残高試算表CSVを書き出す</button>
+    </div>
   </div>
 
   <div class="tabpage" id="tab-io">
@@ -1024,6 +1112,11 @@ gtag('config', 'G-QQ4435VBMK');
       <h3>帳簿ツール用バックアップ（JSON）</h3>
       <p class="note">票の登録・住宅ローン控除・固定資産の台帳・固定費・支払先の情報を含む、全部の年・全部のデータを1つのファイルに書き出します。このファイル1つで、ツールの状態をそのまま復元できます。端末を変えるときや、大事な区切りでは必ず書き出してください。このファイルは、このページのツールが読み込むためのデータです。継続して記録したい場合は、中身を編集せずにそのまま保管してください。</p>
       <button class="btn btn-navy" id="exportJson">ツール用バックアップを書き出す</button>
+      <h3>パスフレーズで暗号化したバックアップ（任意）</h3>
+      <p class="note">バックアップファイルを、パスフレーズで暗号化して書き出せます（AES-GCM）。ファイルを持ち歩くときや、クラウドに置くときに使ってください。復元するときは、同じパスフレーズの入力が必要です。<strong>パスフレーズを忘れると復元できません</strong>（このツールはパスフレーズを保存しません）。パスフレーズは8文字以上を推奨します。</p>
+      <label class="flabel" for="encPass">パスフレーズ（書き出し用）</label>
+      <input type="password" id="encPass" autocomplete="new-password" placeholder="8文字以上を推奨">
+      <button class="btn btn-ghost" id="exportEncJson">暗号化バックアップを書き出す</button>
       <h3>ツール用バックアップを読み込む（復元）</h3>
       <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。完全バックアップ（ZIP）から復元する場合は、先にZIPファイルを解凍（展開）して、中に入っている「帳簿ツール用バックアップ」のJSONファイルを取り出し、そのJSONファイルをここで選んでください（ZIPファイルのままでは読み込めません）。復元すると今のデータは上書きされて消えます。復元の前に、上の「ツール用バックアップを書き出す」で現在のデータを保管しておくことをおすすめします。</p>
       <input type="file" id="restoreJsonFile" accept=".json,application/json">
@@ -1055,6 +1148,7 @@ gtag('config', 'G-QQ4435VBMK');
         <button class="btn ghost" data-exp="journal">仕訳帳</button>
         <button class="btn ghost" data-exp="ledger">総勘定元帳</button>
         <button class="btn ghost" data-exp="log">変更履歴</button>
+        <button class="btn ghost" data-exp="trial">合計残高試算表</button>
       </div>
       <p class="note">帳簿の保存について：このツールには、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」に対応する機能があります（仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます）。ただし、電子帳簿保存法の要件を満たすかどうかは、期首からの継続した利用、届出、保存の運用など、利用者側の状況によって決まります。このツールを使うだけで要件を満たすことを保証するものではありません。</p>
     </div>
@@ -1105,6 +1199,20 @@ gtag('config', 'G-QQ4435VBMK');
   </div>
 
   <div class="tabpage" id="tab-settings">
+    <div class="card">
+      <h2>このツールの対象</h2>
+      <div id="scopeNote"></div>
+    </div>
+    <div class="card">
+      <h2>表示の設定</h2>
+      <label class="flabel" for="uiPayrollSel">給与関連の窓・集計の表示</label>
+      <select id="uiPayrollSel">
+        <option value="auto">自動（従業員や給与の記録があるときだけ表示）</option>
+        <option value="show">いつも表示する</option>
+        <option value="hide">表示しない</option>
+      </select>
+      <p class="note">従業員がいない事業者では、給与の窓や給与支払報告書の集計は初期状態で表示されません。既に従業員や給与の記録がある場合は自動で表示されます。表示を切り替えても、記録したデータは消えません。</p>
+    </div>
     <div class="card">
       <h2>期首残高の設定</h2>
       <p class="note">年の初めの時点での残高です。貸借対照表の集計に使います。</p>
@@ -1184,6 +1292,19 @@ gtag('config', 'G-QQ4435VBMK');
           <input type="text" inputmode="numeric" id="opAllowance" min="0" step="1">
         </div>
       </div>
+      <h3>普通預金の口座（複数口座を使う場合）</h3>
+      <p class="note">事業用の口座が複数ある場合は、口座を登録すると、入力の窓で入金先・出金元の口座を選べるようになり、集計タブで口座別の残高と銀行残高との照合ができます。口座を登録しない場合は、これまでどおり普通預金を1つにまとめて扱います（既存のデータはそのまま使えます）。口座名は銀行名・支店名など、ご自身で分かる名前を付けてください（口座番号は入力しないでください）。</p>
+      <div id="bankMasterList"></div>
+      <div class="frow">
+        <div>
+          <label class="flabel" for="bankNewName">新しい口座の名前</label>
+          <input type="text" id="bankNewName" placeholder="例：○○銀行 本店">
+        </div>
+        <div>
+          <button class="btn btn-ghost" id="bankAddBtn" style="margin-top:26px">口座を追加</button>
+        </div>
+      </div>
+      <div id="opBankAccounts"></div>
       <div class="row">
         <button class="btn" id="opSave">期首残高を保存</button>
         <button class="btn" id="carryBtn">前年の期末残高を繰り越す</button>
@@ -1218,7 +1339,7 @@ gtag('config', 'G-QQ4435VBMK');
           </select>
         </div>
       </div>
-      <p class="note">課税事業者になった日を入れると、その日より前の取引は消費税の集計から自動で外れます。簡易課税は事前の届出が必要です。複数の事業がある場合の按分計算には対応していません。2割特例は令和8年分までで終了します。個人事業者には、令和9年分・10年分（2027・2028年分）に3割特例があります（基準期間の課税売上高が1,000万円以下であることなどの要件を満たす場合）。</p>
+      <p class="note">課税事業者になった日を入れると、その日より前の取引は消費税の集計から自動で外れます。簡易課税は事前の届出が必要です。複数の事業区分がある場合は、下の「事業区分ごとの課税売上の割合」で割合を入れると、みなし仕入率を加重計算します（75%以上の特例が使える場合は、控除額が大きくなる方を自動で選びます）。割合を入れない場合は、上の事業区分1つで計算します。2割特例は令和8年分までで終了します。個人事業者には、令和9年分・10年分（2027・2028年分）に3割特例があります（基準期間の課税売上高が1,000万円以下であることなどの要件を満たす場合）。</p>
       <div id="sanwariCheck" style="margin:10px 0">
         <p class="note" style="font-weight:bold">3割特例を使う場合の適用条件の確認（すべてに当てはまる場合だけ使えます）</p>
         <label style="display:block;margin:4px 0"><input type="checkbox" id="swCk1"> 個人事業者である</label>
@@ -1226,6 +1347,20 @@ gtag('config', 'G-QQ4435VBMK');
         <label style="display:block;margin:4px 0"><input type="checkbox" id="swCk3"> 基準期間（2年前）の課税売上高が1,000万円以下である</label>
         <label style="display:block;margin:4px 0"><input type="checkbox" id="swCk4"> 確定申告書に、3割特例の適用を受ける旨を付記する</label>
         <p class="note">このチェックは利用者自身による確認のためのものです。チェックがそろっていない場合、このツールでは「3割特例が適用できる」とは断定しません。最終的には税務署や税理士にご確認ください。</p>
+      </div>
+      <div id="taxBizMixWrap">
+        <p class="note" style="font-weight:bold">簡易課税：事業区分ごとの課税売上の割合（％・複数事業の場合だけ）</p>
+        <div class="frow3">
+          <div><label class="flabel" for="mix1">第一種（卸売）90%</label><input type="number" id="mix1" min="0" max="100" step="1" placeholder="0"></div>
+          <div><label class="flabel" for="mix2">第二種（小売）80%</label><input type="number" id="mix2" min="0" max="100" step="1" placeholder="0"></div>
+          <div><label class="flabel" for="mix3">第三種（製造・建築等）70%</label><input type="number" id="mix3" min="0" max="100" step="1" placeholder="0"></div>
+        </div>
+        <div class="frow3">
+          <div><label class="flabel" for="mix4">第四種（飲食等）60%</label><input type="number" id="mix4" min="0" max="100" step="1" placeholder="0"></div>
+          <div><label class="flabel" for="mix5">第五種（サービス等）50%</label><input type="number" id="mix5" min="0" max="100" step="1" placeholder="0"></div>
+          <div><label class="flabel" for="mix6">第六種（不動産）40%</label><input type="number" id="mix6" min="0" max="100" step="1" placeholder="0"></div>
+        </div>
+        <p class="note" id="mixNote">課税売上高全体に占める事業区分ごとの割合を入れて、合計を100%にしてください（合計が100%でない場合は、割合として按分して計算します）。事業区分が1つだけの場合は、全部空欄のままで構いません。割合は課税売上高の割合です。固定資産の売却分は、これまでどおり第四種（60%）で分けて計算します。</p>
       </div>
       <button class="btn" id="taxSave">消費税の設定を保存</button>
     </div>
@@ -1467,6 +1602,9 @@ function loadStore() {
   return { currentYear: "2026", years: {}, assets: [] };
 }
 var store = loadStore();
+var loadedRev_ = store._rev || null;
+var tabConflict_ = false;
+var forceSaveOnce_ = false;
 function Y() {
   var y = store.currentYear;
   if (!store.years[y]) store.years[y] = freshYear();
@@ -1503,7 +1641,28 @@ function lsSet_(key, val) {
     return false;
   }
 }
-function save() { return lsSet_(LS_KEY, JSON.stringify(store)); }
+function save() {
+  // 複数タブで開いている場合、別のタブが保存した内容を古い状態で上書きしない
+  if (!forceSaveOnce_) {
+    try {
+      var rawNow = localStorage.getItem(LS_KEY);
+      if (rawNow) {
+        var revNow = null;
+        try { revNow = JSON.parse(rawNow)._rev || null; } catch (e2) { revNow = null; }
+        if (revNow && revNow !== loadedRev_) {
+          tabConflict_ = true;
+          renderTabWarn_();
+          return false;
+        }
+      }
+    } catch (e) {}
+  }
+  forceSaveOnce_ = false;
+  store._rev = uid();
+  var okSave = lsSet_(LS_KEY, JSON.stringify(store));
+  if (okSave) { loadedRev_ = store._rev; if (tabConflict_) { tabConflict_ = false; renderTabWarn_(); } }
+  return okSave;
+}
 function touch() { Y().dirty = true; save(); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function fmt(n) { return "¥" + Math.round(n).toLocaleString("ja-JP"); }
@@ -1558,7 +1717,7 @@ function sortedEntries() {
 function journalRows() {
   var out = [];
   sortedEntries().forEach(function (e) {
-    entryJournals(e).forEach(function (r) { r.seq = e.seq; r.payee = e.payee || ""; r.recAt = e.recAt || ""; out.push(r); });
+    entryJournals(e).forEach(function (r) { r.seq = e.seq; r.payee = e.payee || ""; r.recAt = e.recAt || ""; r.bankId = e.bankId || ""; r.bankFrom = e.bankFrom || ""; r.bankTo = e.bankTo || ""; out.push(r); });
   });
   return out;
 }
@@ -1707,11 +1866,14 @@ function renderList() {
     if (e.kind === "expense" && e.payee) memoDisp = esc(e.payee) + (e.memo ? "：" : "") + memoDisp;
     html += "<tr><td>" + esc(e.date) + "</td><td>" + kind + "</td><td>" + item + badgesFor(e) + "</td>" +
       '<td class="num">' + fmt(e.amount) + "</td><td>" + method + "</td><td>" + memoDisp + "</td>" +
-      "<td>" + ((e.source === "asset" || e.source === "closing-inv" || e.source === "payroll") ? "" : '<button class="btn btn-del btn-sm" data-del="' + e.id + '">削除</button>') + "</td></tr>";
+      "<td>" + ((e.source === "asset" || e.source === "closing-inv" || e.source === "payroll") ? "" : '<button class="btn btn-ghost btn-sm" data-dup="' + e.id + '">複製</button> <button class="btn btn-del btn-sm" data-del="' + e.id + '">削除</button>') + "</td></tr>";
   });
   if (!list.length) html = '<tr><td colspan="7" class="note">まだ入力がありません。</td></tr>';
   $("entryBody").innerHTML = html;
   $("entryCount").textContent = "全" + allEntries.length + "件" + (list.length !== allEntries.length ? "（絞り込み中 " + list.length + "件）" : "");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-dup]"), function (b) {
+    b.addEventListener("click", function () { duplicateEntry_(b.getAttribute("data-dup")); });
+  });
   Array.prototype.forEach.call(document.querySelectorAll("[data-del]"), function (b) {
     b.addEventListener("click", function () {
       if (guardLocked_()) return;
@@ -2063,6 +2225,7 @@ function renderSlips() {
     if (t.salCount > 1) msg += (msg ? " " : "") + "給与の源泉徴収票が複数あるため、給与所得の金額は支払金額の合計 " + fmt(t.salGross) + " から給与所得控除を計算して " + fmt(t.salNet) + " としています（票ごとの控除後金額の合計ではありません）。";
   }
   $("slipCheck").textContent = msg;
+  renderSlipRecon_();
 }
 
 function loan_() { var yd = Y(); return yd.loan || null; }
@@ -2279,17 +2442,18 @@ function exportHoteiCSV() {
 
 function renderPayee() {
   var el = $("payeeBody"); if (!el) return;
-  var pa = payeeAgg_();
+  var pa = payeeAllAgg_();
   var master = payeeMaster_();
   if (!pa.rows.length && !pa.noPayee.count) {
-    el.innerHTML = '<tr><td colspan="6" class="note">集計できる支払いがまだありません。</td></tr>';
+    el.innerHTML = '<tr><td colspan="7" class="note">集計できる支払いがまだありません。</td></tr>';
   } else {
     var h = "";
     pa.rows.forEach(function (r) {
       var m = master[r.name] || {};
-      h += "<tr><td>" + esc(r.name) + "</td><td>" + esc(m.address || "（未登録）") + "</td><td>" + esc(m.kubun || "（未登録）") + '</td><td class="num">' + r.count + '</td><td class="num">' + fmt(r.amount) + '</td><td class="num">' + fmt(r.wh) + "</td></tr>";
+      var jd = payeeJudge_(m.kubun || "", r.amount);
+      h += "<tr><td>" + esc(r.name) + "</td><td>" + esc(m.address || "（未登録）") + "</td><td>" + esc(m.kubun || "（未登録）") + '</td><td class="num">' + r.count + '</td><td class="num">' + fmt(r.amount) + '</td><td class="num">' + fmt(r.wh) + "</td><td>" + jd.label + "</td></tr>";
     });
-    if (pa.noPayee.count) h += '<tr><td>（支払先が未入力）</td><td></td><td></td><td class="num">' + pa.noPayee.count + '</td><td class="num">' + fmt(pa.noPayee.amount) + '</td><td class="num">' + fmt(pa.noPayee.wh) + "</td></tr>";
+    if (pa.noPayee.count) h += '<tr><td>（支払先が未入力）</td><td></td><td></td><td class="num">' + pa.noPayee.count + '</td><td class="num">' + fmt(pa.noPayee.amount) + '</td><td class="num">' + fmt(pa.noPayee.wh) + '</td><td>判定できません（支払先を入力してください）</td></tr>';
     el.innerHTML = h;
   }
   var sel = $("pmPayee");
@@ -2302,7 +2466,7 @@ function renderPayee() {
 }
 function pmCurrentName_() {
   var sel = $("pmPayee"); if (!sel || sel.value === "") return "";
-  var pa = payeeAgg_();
+  var pa = payeeAllAgg_();
   var r = pa.rows[parseInt(sel.value, 10)];
   return r ? r.name : "";
 }
@@ -2346,7 +2510,8 @@ function closingBalances_(y) {
     adv: (o.adv || 0) + balOf(bal, "前受金", "c"),
     accExp: (o.accExp || 0) + balOf(bal, "未払費用", "c"),
     allowance: (o.allowance || 0) + balOf(bal, "貸倒引当金", "c"),
-    capital: o.capital || 0, retained: o.retained || 0, profit: revenue - expenses
+    capital: o.capital || 0, retained: o.retained || 0, profit: revenue - expenses,
+    bankAccounts: bankClosingOf_(yd, bal)
   };
 }
 function tsSuffix_() {
@@ -2438,6 +2603,7 @@ function restoreJsonBackup(text) {
   var lockMsg = lockedYears.length ? "\n注意：ロック中の年（" + lockedYears.join("年・") + "年）もバックアップの内容で上書きされます。" : "";
   if (!confirm("今のデータを、バックアップの内容で上書きします。\n支払先・従業員のマスターもバックアップの内容で置き換わります（古いバックアップに項目が無い場合は空になります）。" + lockMsg + "\nよろしいですか？")) return;
   store = normalizeStore_(data.store);
+  forceSaveOnce_ = true;
   // 支払先・従業員のマスター類もバックアップの内容で一貫して置き換える（古いバックアップで項目自体が無い場合は空にする）
   payeeMasterSave_(data.payees || []);
   empMasterSave_(data.employees || []);
@@ -2479,7 +2645,8 @@ function yenVal_(raw) {
 function readYen_(id, label) {
   var el = $(id);
   var r = yenVal_(el.value);
-  if (r.error) { alert(label + "は数字で入れてください。"); return null; }
+  if (r.error) { fieldError_(id, label + "は数字で入れてください。"); alert(label + "は数字で入れてください。"); return null; }
+  fieldError_(id, "");
   if (r.empty) { el._fwFull = false; return 0; }
   // 入力時に半角へ直した欄には変換の印（_fwFull）が付いている。その場合も全角の警告は出す（警告まで消えないように）
   if (r.full || el._fwFull) alert("全角数字が含まれていたので、半角に直して読みました。");
@@ -2600,7 +2767,10 @@ function taxAgg_() {
   var mode = taxMode_();
   var credit = 0;
   if (mode === "general") credit = pTax;
-  else if (mode === "simple") credit = saleAdd ? Math.floor(sTaxNormal * SIMPLE_RATES[yd.taxBiz || "5"] / 10) + Math.floor(sTaxSale * 6 / 10) : Math.floor(sTax * SIMPLE_RATES[yd.taxBiz || "5"] / 10);
+  else if (mode === "simple") {
+    var srCalc = simpleRateCalc_(yd);
+    credit = saleAdd ? Math.floor(sTaxNormal * srCalc.rate) + Math.floor(sTaxSale * 6 / 10) : Math.floor(sTax * srCalc.rate);
+  }
   else if (mode === "niwari") credit = Math.floor(sTax * 8 / 10);
   else if (mode === "sanwari") credit = Math.floor(sTax * 7 / 10);
   var creditSale = (mode === "simple" && saleAdd) ? Math.floor(sTaxSale * 6 / 10) : 0;
@@ -2616,7 +2786,7 @@ function taxAgg_() {
     payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78);
     payTotal = payNational + payLocal;
   }
-  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd, saleSales: saleSales, sTaxSale: sTaxSale, creditSale: creditSale };
+  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, simpleHow: (mode === "simple" ? simpleRateCalc_(yd).how : ""), payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd, saleSales: saleSales, sTaxSale: sTaxSale, creditSale: creditSale };
 }
 function renderTax() {
   var card = $("taxCard");
@@ -2625,7 +2795,7 @@ function renderTax() {
   if (mode === "exempt") { card.style.display = "none"; return; }
   card.style.display = "";
   var ta = taxAgg_();
-  var modeName = mode === "general" ? "原則課税" : mode === "simple" ? "簡易課税（みなし仕入率 " + (SIMPLE_RATES[Y().taxBiz || "5"] * 10) + "%）" : mode === "niwari" ? "2割特例" : "3割特例";
+  var modeName = mode === "general" ? "原則課税" : mode === "simple" ? "簡易課税（" + (ta.simpleHow || ("みなし仕入率 " + (SIMPLE_RATES[Y().taxBiz || "5"] * 10) + "%")) + "）" : mode === "niwari" ? "2割特例" : "3割特例";
   function row(k, v) { return "<tr><td>" + k + '</td><td class="num">' + fmt(v) + "</td></tr>"; }
   var h = "";
   h += row("課税売上（10%・税込）", ta.sales["10"]);
@@ -2691,10 +2861,12 @@ function renderAll() {
   $("taxModeSel").value = yd.taxMode || "exempt";
   $("taxRegDate").value = yd.taxRegDate || "";
   $("taxBizSel").value = yd.taxBiz || "5";
+  var uiPrSel = $("uiPayrollSel"); if (uiPrSel) uiPrSel.value = store.uiPayroll || "auto";
   if ($("swCk1")) { var swc = yd.swChecks || []; ["swCk1", "swCk2", "swCk3", "swCk4"].forEach(function (id, i) { $(id).checked = !!swc[i]; }); }
   var taxOn = (yd.taxMode || "exempt") !== "exempt";
   document.querySelectorAll(".taxField").forEach(function (el) { el.style.display = taxOn ? "" : "none"; });
   renderTax(); renderEmpUI(); renderPayroll(); renderExpButtons();
+  renderScope_(); renderDeadlines_(); renderChecklist_(); renderBank_(); renderTrial_(); applyPayrollVisibility_(); renderBankSelects_(); renderTaxMixUI_(); refreshAccountSelects_();
 }
 
 function regenFixed() {
@@ -2711,10 +2883,10 @@ function regenFixed() {
       var biz = Math.round(f.amount * f.split / 100);
       var priv = f.amount - biz;
       if (biz > 0) {
-        genEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "expense", account: f.account, amount: biz, method: f.method, memo: (f.memo || "") + (f.split < 100 ? "（事業分" + f.split + "%）" : ""), tax: f.tax || taxDefaultFor("expense", f.account), source: "fixed", fixedId: f.id });
+        genEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "expense", account: f.account, amount: biz, method: f.method, memo: (f.memo || "") + (f.split < 100 ? "（事業分" + f.split + "%）" : ""), tax: f.tax || taxDefaultFor("expense", f.account), source: "fixed", fixedId: f.id, bankId: f.bankId || "" });
       }
       if (priv > 0) {
-        genEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "expense", account: "事業主貸", amount: priv, method: f.method, memo: (f.memo || "") + "（家事分）", source: "fixed", fixedId: f.id });
+        genEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "expense", account: "事業主貸", amount: priv, method: f.method, memo: (f.memo || "") + "（家事分）", source: "fixed", fixedId: f.id, bankId: f.bankId || "" });
       }
     }
   });
@@ -3170,13 +3342,13 @@ function renderExpButtons() {
 }
 
 function exportPayeeCSV() {
-  var pa = payeeAgg_();
+  var pa = payeeAllAgg_();
   var master = payeeMaster_();
   var lines = [["※「個人番号（マイナンバー）」欄は空欄で出力されます。各自で別途保管しているマイナンバーを照合のうえ、ご自身で入力してください"].map(csvCell).join(","),
     ["※マイナンバーは帳簿ツールには絶対に入力しないでください"].map(csvCell).join(","),
-    ["支払先", "住所", "個人番号（マイナンバー）", "区分", "支払件数", "支払総額", "源泉徴収税額"].map(csvCell).join(",")];
-  pa.rows.forEach(function (r) { var m = master[r.name] || {}; lines.push([r.name, m.address || "", "", m.kubun || "", r.count, r.amount, r.wh].map(csvCell).join(",")); });
-  if (pa.noPayee.count) lines.push(["（支払先が未入力）", "", "", "", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh].map(csvCell).join(","));
+    ["支払先", "住所", "個人番号（マイナンバー）", "区分", "支払件数", "支払総額", "源泉徴収税額", "支払調書の提出要否（目安）"].map(csvCell).join(",")];
+  pa.rows.forEach(function (r) { var m = master[r.name] || {}; lines.push([r.name, m.address || "", "", m.kubun || "", r.count, r.amount, r.wh, payeeJudge_(m.kubun || "", r.amount).label].map(csvCell).join(",")); });
+  if (pa.noPayee.count) lines.push(["（支払先が未入力）", "", "", "", pa.noPayee.count, pa.noPayee.amount, pa.noPayee.wh, "判定できません"].map(csvCell).join(","));
   downloadCSV("支払調書集計_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
 }
 function exportCsvFullSet() {
@@ -3787,6 +3959,7 @@ function renderWizard_() {
     h += "<h2>データの保存について</h2>" +
       "<p>このツールのデータは、お使いの端末のブラウザの中だけに保存され、サーバーへ送信されることはありません。そのため、通常の使い方でデータが外部に漏れることはありません。</p>" +
       "<p>ただし、ブラウザのキャッシュやサイトデータを消すと、保存したデータも一緒に消えてしまいます。Safariでは、長期間開いていないサイトの保存データが自動で消えることもあります。</p>" +
+      scopeShortHtml_() +
       "<p><strong>データの管理は自己責任です。</strong>大事な区切りでは、入出力タブから「ツール用バックアップ」または「完全バックアップ」を書き出して、ご自身のファイルとして保管してください。</p>" +
       '<label class="radio"><input type="checkbox" id="wizAgree"> 上記を理解しました</label>' +
       wizNavHtml_("次へ");
@@ -3893,6 +4066,900 @@ function wizFinish_() {
   renderAssetJudge();
 }
 
+
+// ---------- 追加改善（2026-12-07c）：対象者明示・期限・チェックリスト・複製・よく使う科目・
+// 給与表示切替・口座別残高・試算表・銀行照合・支払調書判定・簡易課税複数区分・
+// 暗号化バックアップ・複数タブ競合・PWA・アクセシビリティ ----------
+
+function fieldError_(id, msg) {
+  var el = $(id);
+  if (!el || !el.setAttribute) return;
+  el.setAttribute("aria-invalid", msg ? "true" : "false");
+  var e = document.getElementById(id + "Err");
+  if (!e && msg && el.parentNode && document.createElement) {
+    e = document.createElement("p");
+    e.id = id + "Err";
+    e.className = "err-msg";
+    e.setAttribute("role", "alert");
+    if (el.nextSibling) el.parentNode.insertBefore(e, el.nextSibling);
+    else el.parentNode.appendChild(e);
+  }
+  if (e) { e.textContent = msg || ""; if (e.style) e.style.display = msg ? "" : "none"; }
+}
+
+// ----- 対象者・対象外の明示 -----
+function scopeShortHtml_() {
+  return IS_CORP_
+    ? "<p>このツールは、<strong>小規模な法人</strong>（従業員が少ない、取引がシンプル）が、決算書と法人税申告書への転記ガイドを作るためのものです。複雑な在庫管理・原価計算、多数の従業員の給与計算、原則課税の複雑なケース（課税・非課税の混在が多い等）には向いていません。詳しくは設定タブの「このツールの対象」を見てください。</p>"
+    : "<p>このツールは、<strong>個人事業主・フリーランス</strong>（従業員がいない、または少ない。取引がシンプル）が、帳簿と確定申告への転記ガイドを作るためのものです。複雑な在庫管理・原価計算、多数の従業員の給与計算、原則課税の複雑なケース（課税・非課税の混在が多い等）には向いていません。詳しくは設定タブの「このツールの対象」を見てください。</p>";
+}
+function renderScope_() {
+  var el = $("scopeNote");
+  if (!el) return;
+  if (IS_CORP_) {
+    el.innerHTML =
+      "<p><strong>向いている事業者：</strong>小規模な法人（1人法人・家族経営など）。従業員が少ない、売上がシンプル、在庫が少ない、といったケースで、決算書（損益計算書・貸借対照表）と法人税申告書への転記ガイドを作る用途を想定しています。消費税は免税・簡易課税・原則課税（割戻し計算）に対応します。</p>" +
+      "<p><strong>向いていない・対象外のケース：</strong></p><ul>" +
+      "<li>複雑な在庫管理・製造原価の計算が必要な事業（棚卸は期末棚卸高の登録までで、原価計算は行いません）</li>" +
+      "<li>多数の従業員の給与計算（給与計算そのものは行わず、支給実績の記録と集計までです）</li>" +
+      "<li>原則課税で、課税売上割合の計算や個別対応方式の按分など複雑な処理が必要なケース</li>" +
+      "<li>税額計算そのもの（別表四の申告調整、法人税額の計算）は行いません。転記ガイドの数字を申告書へ転記し、税額は申告書側で計算してください</li>" +
+      "<li>連結決算、組織再編、外国税額控除など特殊な処理</li></ul>" +
+      "<p class=\"note\">当てはまるかどうか分からない場合は、税務署や税理士にご確認ください。このツールは非公式の個人ツールで、計算結果は目安です。</p>";
+  } else {
+    el.innerHTML =
+      "<p><strong>向いている事業者：</strong>個人事業主・フリーランス。従業員がいない、または少ない。売上がシンプルで、在庫が少ない、といったケースで、複式簿記の帳簿と確定申告（青色申告決算書・収支内訳書）への転記ガイドを作る用途を想定しています。消費税は免税・簡易課税・2割特例・3割特例・原則課税（割戻し計算）に対応します。</p>" +
+      "<p><strong>向いていない・対象外のケース：</strong></p><ul>" +
+      "<li>複雑な在庫管理・製造原価の計算が必要な事業（棚卸は期末棚卸高の登録までで、原価計算は行いません）</li>" +
+      "<li>多数の従業員の給与計算（給与計算そのものは行わず、支給実績の記録と集計までです）</li>" +
+      "<li>原則課税で、課税売上割合の計算や個別対応方式の按分など複雑な処理が必要なケース</li>" +
+      "<li>不動産所得・株式等の譲渡所得など、事業所得以外の所得の本格的な計算（事業用資産の売却は譲渡所得の目安表示までです）</li>" +
+      "<li>相続・贈与、海外取引の特殊な処理</li></ul>" +
+      "<p class=\"note\">当てはまるかどうか分からない場合は、税務署や税理士にご確認ください。このツールは非公式の個人ツールで、計算結果は目安です。</p>";
+  }
+}
+
+// ----- 祝日と期限（土日祝の繰延） -----
+function pad2_(n) { return String(n).padStart(2, "0"); }
+function dateStr_(y, m, d) { return y + "-" + pad2_(m) + "-" + pad2_(d); }
+var holidayCache_ = {};
+function jpHolidays_(year) {
+  if (holidayCache_[year]) return holidayCache_[year];
+  var set = {};
+  function add(m, d) { set[dateStr_(year, m, d)] = 1; }
+  add(1, 1); add(2, 11); add(2, 23); add(4, 29); add(5, 3); add(5, 4); add(5, 5);
+  add(8, 11); add(11, 3); add(11, 23);
+  function nthMon(m, n) {
+    var dow = new Date(year, m - 1, 1).getDay();
+    return 1 + ((8 - dow) % 7) + (n - 1) * 7;
+  }
+  add(1, nthMon(1, 2)); add(7, nthMon(7, 3)); add(9, nthMon(9, 3)); add(10, nthMon(10, 2));
+  var sy = year - 1980;
+  add(3, Math.floor(20.8431 + 0.242194 * sy) - Math.floor(sy / 4)); // 春分の日（近似式）
+  add(9, Math.floor(23.2488 + 0.242194 * sy) - Math.floor(sy / 4)); // 秋分の日（近似式）
+  // 国民の休日（平日が祝日に挟まれる日）
+  var d = new Date(year, 0, 1);
+  while (d.getFullYear() === year) {
+    var s = dateStr_(year, d.getMonth() + 1, d.getDate());
+    var dow = d.getDay();
+    if (dow > 0 && dow < 6 && !set[s]) {
+      var prev = new Date(d.getTime() - 86400000), next = new Date(d.getTime() + 86400000);
+      var ps = dateStr_(prev.getFullYear(), prev.getMonth() + 1, prev.getDate());
+      var ns = dateStr_(next.getFullYear(), next.getMonth() + 1, next.getDate());
+      if (set[ps] && set[ns]) set[s] = 1;
+    }
+    d = new Date(d.getTime() + 86400000);
+  }
+  // 振替休日（祝日が日曜日のとき、その後の最初の平日）
+  Object.keys(set).slice().forEach(function (s2) {
+    var p = s2.split("-");
+    var dt = new Date(+p[0], +p[1] - 1, +p[2]);
+    if (dt.getDay() === 0) {
+      var n = new Date(dt.getTime() + 86400000);
+      while (true) {
+        var ns2 = dateStr_(n.getFullYear(), n.getMonth() + 1, n.getDate());
+        if (n.getDay() !== 0 && !set[ns2]) { set[ns2] = 1; break; }
+        n = new Date(n.getTime() + 86400000);
+      }
+    }
+  });
+  holidayCache_[year] = set;
+  return set;
+}
+function isHoliday_(dt) {
+  return !!jpHolidays_(dt.getFullYear())[dateStr_(dt.getFullYear(), dt.getMonth() + 1, dt.getDate())];
+}
+// 期限日が土・日・祝日に当たる場合は翌開庁日へ繰り延べる（国税通則法10条2項・地方税法20条の5第2項）
+function deadlineAdjust_(y, m, d) {
+  var dt = new Date(y, m - 1, d);
+  var base = new Date(y, m - 1, d);
+  while (dt.getDay() === 0 || dt.getDay() === 6 || isHoliday_(dt)) {
+    dt = new Date(dt.getTime() + 86400000);
+  }
+  return { date: dt, base: base, adjusted: dt.getTime() !== base.getTime() };
+}
+var DOW_JA_ = ["日", "月", "火", "水", "木", "金", "土"];
+function fmtJpDate_(dt) {
+  return dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日（" + DOW_JA_[dt.getDay()] + "）";
+}
+function addMonthsClamp_(y, m, d, add) {
+  var total = (y * 12 + (m - 1)) + add;
+  var ny = Math.floor(total / 12), nm = (total % 12) + 1;
+  var last = new Date(ny, nm, 0).getDate();
+  return [ny, nm, Math.min(d, last)];
+}
+function deadlinesFor_(year) {
+  var yd = Y();
+  var taxable = (yd.taxMode || "exempt") !== "exempt";
+  var list = [];
+  if (IS_CORP_) {
+    var fm = parseInt(store.fiscalMonth || 12, 10);
+    var endY = fm === 12 ? year : year + 1;
+    var endD = new Date(endY, fm, 0).getDate();
+    var filing = addMonthsClamp_(endY, fm, endD, 2);
+    list.push({ name: "法定調書・給与支払報告書の提出", base: [year + 1, 1, 31], note: "支払調書・源泉徴収票は税務署へ、給与支払報告書は従業員の1月1日現在の住所地の市区町村へ" });
+    list.push({ name: "法人税の確定申告・納付（法人事業概況説明書を添付）", base: filing, note: "事業年度終了の日の翌日から2か月以内。申告期限の延長の特例を受けている場合は異なります" });
+    if (taxable) list.push({ name: "消費税・地方消費税の確定申告・納付", base: filing, note: "課税期間終了の日の翌日から2か月以内。法人税の申告期限延長に伴う消費税の延長届出を出している場合は1か月延びます" });
+  } else {
+    list.push({ name: "法定調書・給与支払報告書の提出", base: [year + 1, 1, 31], note: "支払調書・源泉徴収票は税務署へ、給与支払報告書は従業員の1月1日現在の住所地の市区町村へ（従業員や報酬の支払いがない場合は不要）" });
+    list.push({ name: "所得税の確定申告・納付（青色申告決算書／収支内訳書を添付）", base: [year + 1, 3, 15], note: "受付は原則2月16日から。青色申告特別控除65万円は期限内申告が要件です" });
+    if (taxable) list.push({ name: "消費税・地方消費税の確定申告・納付", base: [year + 1, 3, 31], note: "個人事業者の課税期間（1月1日〜12月31日）の申告期限" });
+  }
+  return list;
+}
+function renderDeadlines_() {
+  var tb = $("deadlineBody");
+  if (!tb) return;
+  var year = parseInt(store.currentYear, 10);
+  var today = new Date();
+  today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var needHolidayCheck = false;
+  tb.innerHTML = deadlinesFor_(year).map(function (it) {
+    var r = deadlineAdjust_(it.base[0], it.base[1], it.base[2]);
+    if (r.date.getFullYear() >= 2028) needHolidayCheck = true;
+    var days = Math.round((r.date.getTime() - today.getTime()) / 86400000);
+    var left = days > 0 ? "あと" + days + "日" : days === 0 ? "今日が期限です" : "期限を" + (-days) + "日過ぎています";
+    var adj = r.adjusted ? "（原則日 " + fmtJpDate_(r.base) + " が土・日・祝日のため繰延）" : "";
+    return "<tr><td>" + esc(it.name) + "<br><span class=\"note\">" + esc(it.note) + "</span></td><td>" +
+      fmtJpDate_(r.date) + adj + '</td><td>' + left + "</td></tr>";
+  }).join("");
+  var note = $("deadlineNote");
+  if (note) {
+    note.textContent = year + "年分の期限です。期限日が土曜日・日曜日・祝日に当たる場合は翌開庁日が期限になります（国税通則法10条2項など）。" +
+      (needHolidayCheck ? "2028年以降の国民の祝日はまだ公式に公表されていないため、祝日の判定は計算による目安です。期限が近づいたら国税庁や市区町村の案内で最終確認してください。" : "祝日は国民の祝日に関する法律に基づく計算で判定しています。");
+  }
+}
+
+// ----- 確定申告までのチェックリスト -----
+function checklistItems_() {
+  var yd = Y();
+  var ag = aggregate();
+  var checks = yd.checks || {};
+  var hasPurchase = yd.entries.some(function (e) { return e.account === "仕入高" || e.debit === "仕入高" || e.credit === "仕入高"; });
+  var hasClosing = yd.entries.some(function (e) { return e.source === "closing"; });
+  var dedTotal = ag.ded.social + ag.ded.life + ag.ded.earthquake + ag.ded.tax;
+  var feePaid = yd.entries.some(function (e) { return e.kind === "expense" && (e.wh || 0) > 0; });
+  var items = [];
+  items.push({ key: "entries", label: "日々の記帳（収入・支出の入力）",
+    status: yd.entries.length ? "done" : "todo",
+    detail: yd.entries.length ? "記録 " + yd.entries.length + "件" : "まだ記録がありません" });
+  items.push({ key: "inv", label: "棚卸（期末棚卸高の登録）",
+    status: (!hasPurchase && !(yd.opening.inv > 0)) ? "na" : (yd.closingInv != null ? "done" : "todo"),
+    detail: (!hasPurchase && !(yd.opening.inv > 0)) ? "仕入れ・在庫がないため不要" : (yd.closingInv != null ? "期末棚卸高 " + fmt(yd.closingInv) : "棚卸・決算整理の窓で登録してください") });
+  items.push({ key: "closing", label: "決算整理（未収・未払・前払・引当金など）", manual: true,
+    status: (hasClosing || checks.closing) ? "done" : "todo",
+    detail: hasClosing ? "決算整理の記録があります" : "必要なものがあれば棚卸・決算整理の窓で登録。不要なら右で確認済みに" });
+  items.push({ key: "ded", label: "控除・票の登録（社会保険料・生命保険料・源泉徴収票・支払調書）", manual: true,
+    status: (dedTotal > 0 || slips_().length > 0 || checks.ded) ? "done" : "todo",
+    detail: (dedTotal > 0 || slips_().length > 0) ? "控除・票の記録があります" : "控除や票が無ければ右で確認済みに" });
+  items.push({ key: "slip", label: "支払調書・源泉徴収票との照合",
+    status: (ag.whTotal > 0 || feePaid) ? (slips_().length ? "done" : "todo") : "na",
+    detail: (ag.whTotal > 0 || feePaid) ? (slips_().length ? "票 " + slips_().length + "件を登録済み" : "票が届いたら源泉徴収票・支払調書の窓で登録してください") : "源泉徴収の記録がないため不要" });
+  items.push({ key: "backup", label: "完全バックアップの書き出し",
+    status: (!yd.dirty && store.lastBackupAt) ? "done" : "todo",
+    detail: store.lastBackupAt ? "最終バックアップ " + fmtDateTime_(store.lastBackupAt) + (yd.dirty ? "（その後に変更があります）" : "") : "まだ書き出していません" });
+  items.push({ key: "deadline", label: "申告・提出期限の確認", manual: true,
+    status: checks.deadline ? "done" : "todo",
+    detail: "上の「申告・提出の期限」で確認してください" });
+  items.push({ key: "lock", label: "申告後の年度ロック",
+    status: yd.locked ? "done" : "todo",
+    detail: yd.locked ? "ロック中" : "申告が終わったら設定タブでロックしてください" });
+  return items;
+}
+function renderChecklist_() {
+  var tb = $("checklistBody");
+  if (!tb) return;
+  var checks = Y().checks || {};
+  tb.innerHTML = checklistItems_().map(function (it) {
+    var mark = it.status === "done" ? '<span class="chk-done">✓ 済</span>'
+      : it.status === "na" ? '<span class="chk-na">― 不要</span>'
+      : '<span class="chk-todo">○ 未</span>';
+    var box = it.manual
+      ? '<label><input type="checkbox" data-check="' + it.key + '"' + (checks[it.key] ? " checked" : "") + "> 確認済み</label>"
+      : '<span class="note">自動判定</span>';
+    return "<tr><td>" + mark + "</td><td>" + esc(it.label) + "</td><td>" + esc(it.detail) + "</td><td>" + box + "</td></tr>";
+  }).join("");
+}
+
+// ----- 取引の複製 -----
+function switchTab_(name) {
+  Array.prototype.forEach.call(document.querySelectorAll("#tabBar button"), function (b) {
+    if (b.getAttribute("data-tab") === name && b.click) b.click();
+  });
+}
+function openFold_(key) {
+  var card = document.querySelector('[data-fold="' + key + '"]');
+  if (!card) return;
+  if (card.classList) card.classList.add("open");
+  var h = card.querySelector ? card.querySelector("h2") : null;
+  if (h && h.setAttribute) h.setAttribute("aria-expanded", "true");
+}
+function duplicateEntry_(id) {
+  var e = Y().entries.filter(function (x) { return x.id === id; })[0];
+  if (!e) return;
+  var today = todayStr();
+  if (e.kind === "income") {
+    $("inDate").value = today;
+    $("inAccount").value = e.account;
+    $("inAmount").value = e.amount;
+    $("inMethod").value = e.method || "bank";
+    $("inWh").value = e.wh ? e.wh : "";
+    $("inTax").value = e.tax || taxDefaultFor("income", e.account);
+    if ($("inBank")) $("inBank").value = e.bankId || "";
+    $("inMemo").value = e.memo || "";
+    updateAcctDesc_("inAccount", "inAccountDesc");
+    switchTab_("input"); openFold_("income");
+    if ($("inAmount").focus) $("inAmount").focus();
+  } else if (e.kind === "expense") {
+    $("exDate").value = today;
+    $("exAccount").value = e.account;
+    $("exAmount").value = e.amount;
+    $("exMethod").value = e.method || "bank";
+    $("exWh").value = e.wh ? e.wh : "";
+    $("exPayee").value = e.payee || "";
+    $("exTax").value = e.tax || taxDefaultFor("expense", e.account);
+    if ($("exBank")) $("exBank").value = e.bankId || "";
+    $("exMemo").value = e.memo || "";
+    updateAcctDesc_("exAccount", "exAccountDesc");
+    switchTab_("input"); openFold_("expense");
+    if ($("exAmount").focus) $("exAmount").focus();
+  } else {
+    $("mnDate").value = today;
+    $("mnDebit").value = e.debit;
+    $("mnCredit").value = e.credit;
+    $("mnAmount").value = e.amount;
+    $("mnMemo").value = e.memo || "";
+    $("mnTax").value = e.tax || "auto";
+    if ($("mnBank")) $("mnBank").value = e.bankId || e.bankTo || e.bankFrom || "";
+    switchTab_("input"); openFold_("fixed");
+    var det = $("mnDate").closest ? $("mnDate").closest("details") : null;
+    if (det) det.open = true;
+    if ($("mnAmount").focus) $("mnAmount").focus();
+  }
+}
+
+// ----- よく使う科目の優先表示 -----
+function acctFreq_(kind) {
+  var m = {};
+  Object.keys(store.years).forEach(function (y) {
+    (store.years[y].entries || []).forEach(function (e) {
+      if (e.kind === kind && e.account) m[e.account] = (m[e.account] || 0) + 1;
+    });
+  });
+  return m;
+}
+function fillAccountSelect_(sel, names, kind, specials) {
+  if (!sel) return;
+  var cur = sel.value;
+  var freq = acctFreq_(kind);
+  var top = names.filter(function (n) { return (freq[n] || 0) >= 2; })
+    .sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 5);
+  function opt(v, label) { return '<option value="' + esc(v) + '">' + esc(label) + "</option>"; }
+  var h = "";
+  if (top.length) {
+    h += '<optgroup label="よく使う項目">' + top.map(function (n) { return opt(n, acctLabel_(n)); }).join("") + "</optgroup>";
+  }
+  h += '<optgroup label="すべての項目">' +
+    names.map(function (n) { return opt(n, acctLabel_(n)); }).join("") +
+    (specials || []).map(function (x) { return opt(x[0], x[1]); }).join("") + "</optgroup>";
+  sel.innerHTML = h;
+  if (cur) sel.value = cur;
+}
+var acctSelSig_ = "";
+function refreshAccountSelects_(force) {
+  var sig = JSON.stringify([acctFreq_("income"), acctFreq_("expense")]);
+  if (!force && sig === acctSelSig_) return;
+  acctSelSig_ = sig;
+  fillAccountSelect_($("inAccount"), INCOME_ACCOUNTS, "income",
+    IS_CORP_ ? [["__ar", "売掛金の回収（売上にはなりません）"]]
+             : [["__ar", "売掛金の回収（売上にはなりません）"], ["__ownerc", "事業主借（事業への資金投入）"]]);
+  fillAccountSelect_($("exAccount"), expensePickNames_().concat(["預り金"]), "expense",
+    IS_CORP_ ? [["__ap", "未払金の支払い（経費にはなりません）"]]
+             : [["__ap", "未払金の支払い（経費にはなりません）"], ["__ownerd", "事業主貸（私用のお金）"]]);
+  fillAccountSelect_($("fxAccount"), expensePickNames_(), "expense", []);
+}
+
+// ----- 給与関連の表示切替 -----
+function hasPayrollData_() {
+  if (empMaster_().length) return true;
+  return Object.keys(store.years).some(function (y) {
+    var yd = store.years[y];
+    return yd && ((yd.payroll && yd.payroll.length) || yd.payrollBook);
+  });
+}
+function payrollVisible_() {
+  var ui = store.uiPayroll || "auto";
+  if (ui === "show") return true;
+  if (ui === "hide") return false;
+  return hasPayrollData_();
+}
+function applyPayrollVisibility_() {
+  var vis = payrollVisible_();
+  var card = document.querySelector('[data-fold="payroll"]');
+  if (card && card.style) card.style.display = vis ? "" : "none";
+  var block = $("payrollSummaryBlock");
+  if (block && block.style) block.style.display = vis ? "" : "none";
+  var grp = $("grpCity");
+  if (grp && grp.style && !vis) grp.style.display = "none";
+}
+
+// ----- 口座別残高・銀行照合 -----
+function bankAccounts_() {
+  if (!Array.isArray(store.bankAccounts)) return [];
+  return store.bankAccounts.filter(function (a) { return a && a.id && a.name; });
+}
+function bankNameOf_(id) {
+  if (!id) return "普通預金（口座未指定）";
+  var f = bankAccounts_().filter(function (a) { return a.id === id; })[0];
+  return f ? f.name : "（削除された口座）";
+}
+function bankSelVal_(id) {
+  var el = $(id);
+  return el ? (el.value || "") : "";
+}
+// 口座ごとの帳簿残高。期首残高（口座別があればそれ、無ければ普通預金の期首を未指定へ）＋仕訳の動き
+function bankBalances_() {
+  var yd = Y();
+  var map = {};
+  function add(id, amt) { map[id || ""] = (map[id || ""] || 0) + amt; }
+  if (yd.opening.bankAccounts && typeof yd.opening.bankAccounts === "object") {
+    Object.keys(yd.opening.bankAccounts).forEach(function (id) { add(id, yd.opening.bankAccounts[id] || 0); });
+  } else {
+    add("", yd.opening.bank || 0);
+  }
+  journalRows().forEach(function (r) {
+    if (r.debit === "普通預金") add(r.bankTo || r.bankId || "", r.amount);
+    if (r.credit === "普通預金") add(r.bankFrom || r.bankId || "", -r.amount);
+  });
+  return map;
+}
+function bankClosingOf_(yd, bal) {
+  var map = {};
+  function add(id, amt) { map[id || ""] = (map[id || ""] || 0) + amt; }
+  if (yd.opening.bankAccounts && typeof yd.opening.bankAccounts === "object") {
+    Object.keys(yd.opening.bankAccounts).forEach(function (id) { add(id, yd.opening.bankAccounts[id] || 0); });
+  } else {
+    add("", yd.opening.bank || 0);
+  }
+  (yd.entries || []).forEach(function (e) {
+    entryJournals(e).forEach(function (r) {
+      if (r.debit === "普通預金") add(e.bankTo || e.bankId || "", r.amount);
+      if (r.credit === "普通預金") add(e.bankFrom || e.bankId || "", -r.amount);
+    });
+  });
+  return map;
+}
+function renderBank_() {
+  var tb = $("bankBody");
+  if (!tb) return;
+  var yd = Y();
+  var balances = bankBalances_();
+  var accts = bankAccounts_();
+  var recon = yd.bankRecon || {};
+  var ids = accts.map(function (a) { return a.id; });
+  Object.keys(balances).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+  if (!ids.length) ids = [""];
+  var total = 0;
+  tb.innerHTML = ids.map(function (id) {
+    var book = balances[id] || 0;
+    total += book;
+    var rc = recon[id] || {};
+    var actual = (rc.actual === "" || rc.actual == null) ? null : rc.actual;
+    var diffTxt = actual == null ? '<span class="note">実残高を入れると差額が出ます</span>'
+      : (actual - book === 0 ? '<span class="ok">一致しています</span>'
+        : '<span class="ng">差額 ' + fmt(actual - book) + "（記録漏れ・二重記録を確認）</span>");
+    return "<tr><td>" + esc(bankNameOf_(id)) + '</td><td class="num">' + fmt(book) + "</td>" +
+      '<td><input type="text" inputmode="numeric" data-recon-actual="' + esc(id) + '" value="' + (actual == null ? "" : actual) + '" aria-label="' + esc(bankNameOf_(id)) + 'の実残高"></td>' +
+      '<td class="num">' + diffTxt + "</td>" +
+      '<td><input type="date" data-recon-date="' + esc(id) + '" value="' + esc(rc.date || "") + '" aria-label="' + esc(bankNameOf_(id)) + 'の照合日"></td></tr>';
+  }).join("");
+  var note = $("bankNote");
+  if (note) {
+    var bsBank = (yd.opening.bank || 0) + balOf(aggregate().bal, "普通預金", "d");
+    note.textContent = "口座別残高の合計 " + fmt(total) + "（貸借対照表の普通預金 " + fmt(bsBank) + " と" +
+      (total === bsBank ? "一致しています" : "一致していません。設定タブの口座別期首残高と普通預金の期首残高を確認してください") + "）。" +
+      (accts.length
+        ? "口座を選ばずに記録した分（給与の差引支給額・固定資産の購入など口座指定のない記録を含む）は「普通預金（口座未指定）」に入ります。通帳や明細の残高を入れると、帳簿との差額が表示されます。"
+        : "口座が未登録のため、普通預金を1つにまとめて表示しています。複数口座を使う場合は、設定タブの「普通預金の口座」で登録してください。通帳や明細の残高を入れると、帳簿との差額が表示されます。");
+  }
+}
+var bankSelSig_ = "";
+function renderBankSelects_() {
+  var accts = bankAccounts_();
+  var sig = JSON.stringify(accts);
+  var selIds = ["inBank", "exBank", "trBankFrom", "trBankTo", "rtBank", "bwBank", "fxBank", "mnBank"];
+  if (sig !== bankSelSig_) {
+    bankSelSig_ = sig;
+    var opts = '<option value="">口座未指定</option>' + accts.map(function (a) {
+      return '<option value="' + esc(a.id) + '">' + esc(a.name) + "</option>";
+    }).join("");
+    selIds.forEach(function (id) {
+      var sel = $(id);
+      if (!sel) return;
+      var cur = sel.value;
+      sel.innerHTML = opts;
+      sel.value = cur || "";
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".bankField"), function (el) {
+    if (el.style) el.style.display = accts.length ? "" : "none";
+  });
+  renderBankMaster_();
+}
+var opBankSig_ = "";
+function renderBankMaster_() {
+  var list = $("bankMasterList");
+  var accts = bankAccounts_();
+  if (list) {
+    list.innerHTML = accts.length ? accts.map(function (a) {
+      return '<div class="lrow"><span>' + esc(a.name) + '</span><button class="btn btn-del btn-sm" data-bank-del="' + esc(a.id) + '">削除</button></div>';
+    }).join("") : '<p class="note">口座はまだ登録されていません。</p>';
+  }
+  var wrap = $("opBankAccounts");
+  if (!wrap) return;
+  var yd = Y();
+  var openMap = (yd.opening.bankAccounts && typeof yd.opening.bankAccounts === "object") ? yd.opening.bankAccounts : {};
+  var sig = JSON.stringify([accts, openMap, store.currentYear]);
+  var ae = document.activeElement;
+  if (sig === opBankSig_) return;
+  if (ae && ae.getAttribute && ae.getAttribute("data-op-bank")) return; // 入力中は描き直さない
+  opBankSig_ = sig;
+  if (!accts.length) { wrap.innerHTML = ""; return; }
+  wrap.innerHTML = '<p class="note" style="font-weight:bold">口座別の期首残高（年の初めの残高）</p>' +
+    accts.map(function (a) {
+      return '<label class="flabel" for="opBankAcct_' + esc(a.id) + '">' + esc(a.name) + ' の期首残高</label>' +
+        '<input type="text" inputmode="numeric" id="opBankAcct_' + esc(a.id) + '" data-op-bank="' + esc(a.id) + '" value="' + (openMap[a.id] || "") + '">';
+    }).join("") +
+    '<p class="note">「期首残高を保存」を押すと、口座別の合計が普通預金の期首残高になります。</p>';
+}
+function readOpeningBankAccounts_(yd) {
+  var accts = bankAccounts_();
+  if (!accts.length) return;
+  var map = {}, total = 0;
+  accts.forEach(function (a) {
+    var el = document.querySelector('[data-op-bank="' + a.id + '"]');
+    var v = el ? yenVal_(el.value) : { empty: true };
+    var amt = (v.empty || v.error) ? 0 : Math.floor(v.value);
+    map[a.id] = amt;
+    total += amt;
+  });
+  yd.opening.bankAccounts = map;
+  yd.opening.bank = total;
+  opBankSig_ = "";
+}
+
+// ----- 合計残高試算表 -----
+function trialBalance_() {
+  var yd = Y();
+  var ag = aggregate();
+  var o = yd.opening;
+  var openD = {}, openC = {};
+  openD["現金"] = o.cash || 0; openD["普通預金"] = o.bank || 0; openD["売掛金"] = o.ar || 0;
+  openD["繰越商品"] = o.inv || 0; openD["未収金"] = o.recv || 0; openD["前払費用"] = o.prepaid || 0;
+  openD[ownerDName_()] = o.ownerD || 0;
+  openC["買掛金"] = o.ap || 0; openC["未払金"] = o.accrued || 0; openC["預り金"] = o.az || 0;
+  openC["借入金"] = o.loan || 0; openC["前受金"] = o.adv || 0; openC["未払費用"] = o.accExp || 0;
+  openC["貸倒引当金"] = o.allowance || 0; openC[ownerCName_()] = o.ownerC || 0;
+  openC[IS_CORP_ ? "資本金" : "元入金"] = o.capital || 0;
+  if (IS_CORP_) openC["繰越利益剰余金"] = o.retained || 0;
+  var faT = faTotals_(parseInt(store.currentYear, 10));
+  var names = {};
+  [openD, openC, ag.bal].forEach(function (m) { Object.keys(m).forEach(function (n) { names[n] = 1; }); });
+  FA_ACCOUNTS.forEach(function (n) { if (faT.gross[n]) names[n] = 1; });
+  if (faT.accum) names["減価償却累計額"] = 1;
+  var order = INCOME_ACCOUNTS.concat(EXPENSE_ACCOUNTS.map(function (a) { return a.name; }), BS_ACCOUNTS);
+  var rows = Object.keys(names).sort(function (a, b) {
+    var ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  }).map(function (name) {
+    var b = ag.bal[name] || { d: 0, c: 0 };
+    var dBal, cBal;
+    if (FA_ACCOUNTS.indexOf(name) >= 0) { dBal = faT.gross[name] || 0; cBal = 0; }
+    else if (name === "減価償却累計額") { dBal = 0; cBal = faT.accum || 0; }
+    else {
+      var net = (openD[name] || 0) - (openC[name] || 0) + b.d - b.c;
+      dBal = net > 0 ? net : 0;
+      cBal = net < 0 ? -net : 0;
+    }
+    return { name: name, dTotal: b.d, cTotal: b.c, dBal: dBal, cBal: cBal };
+  }).filter(function (r) { return r.dTotal || r.cTotal || r.dBal || r.cBal; });
+  var td = 0, tc = 0;
+  rows.forEach(function (r) { td += r.dBal; tc += r.cBal; });
+  return { rows: rows, totalD: td, totalC: tc };
+}
+function renderTrial_() {
+  var tb = $("trialBody");
+  if (!tb) return;
+  var t = trialBalance_();
+  tb.innerHTML = t.rows.length ? t.rows.map(function (r) {
+    return "<tr><td>" + esc(r.name) + '</td><td class="num">' + fmt(r.dTotal) + '</td><td class="num">' + fmt(r.cTotal) +
+      '</td><td class="num">' + (r.dBal ? fmt(r.dBal) : "") + '</td><td class="num">' + (r.cBal ? fmt(r.cBal) : "") + "</td></tr>";
+  }).join("") + '<tr class="tot"><td>残高の合計</td><td class="num"></td><td class="num"></td><td class="num">' + fmt(t.totalD) + '</td><td class="num">' + fmt(t.totalC) + "</td></tr>"
+    : '<tr><td colspan="5" class="note">まだ記録がありません。</td></tr>';
+  var chk = $("trialCheck");
+  if (chk) {
+    chk.innerHTML = (t.totalD === t.totalC
+      ? '<span class="ok">借方残高と貸方残高の合計が一致しています。</span>'
+      : '<span class="ng">借方残高と貸方残高の合計が一致していません（差額 ' + fmt(t.totalD - t.totalC) + "）。期首残高の設定を確認してください。</span>") +
+      " 残高は期首残高＋当期の仕訳で計算しています。固定資産と減価償却累計額の残高は固定資産台帳の金額です。";
+  }
+}
+function exportTrialCSV() {
+  var t = trialBalance_();
+  var lines = [["科目", "借方合計", "貸方合計", "借方残高", "貸方残高"].map(csvCell).join(",")];
+  t.rows.forEach(function (r) {
+    lines.push([r.name, r.dTotal, r.cTotal, r.dBal || "", r.cBal || ""].map(csvCell).join(","));
+  });
+  lines.push(["残高の合計", "", "", t.totalD, t.totalC].map(csvCell).join(","));
+  lines.push(["※残高は期首残高＋当期の仕訳。固定資産と減価償却累計額の残高は固定資産台帳の金額"].map(csvCell).join(","));
+  downloadCSV("合計残高試算表_" + store.currentYear + "年.csv", lines.join("\r\n") + "\r\n");
+}
+
+// ----- 支払調書の照合と提出要否判定 -----
+// 支払先が入力された支出をすべて集計する（源泉徴収の有無を問わない）。
+// 法定調書合計表の数字（payeeAgg_：源泉徴収した分だけ）は従来どおり変えない
+function payeeAllAgg_() {
+  var map = {}, order = [], noPayee = { count: 0, amount: 0, wh: 0 };
+  Y().entries.forEach(function (e) {
+    if (e.kind !== "expense") return;
+    var name = (e.payee || "").trim();
+    if (!name) {
+      if ((e.wh || 0) > 0) { noPayee.count++; noPayee.amount += e.amount; noPayee.wh += e.wh; }
+      return;
+    }
+    if (!map[name]) { map[name] = { name: name, count: 0, amount: 0, wh: 0 }; order.push(name); }
+    map[name].count++; map[name].amount += e.amount; map[name].wh += (e.wh || 0);
+  });
+  return { rows: order.map(function (n) { return map[n]; }), noPayee: noPayee };
+}
+// 提出要否の目安。閾値は同一人への年中支払合計が「超える」場合に提出（国税庁「法定調書の作成と提出の手引」）。
+// 金額判定は原則として消費税込み。源泉徴収の要否とは関係がない
+function payeeJudge_(kubun, amount) {
+  var k = String(kubun || "");
+  var limit, kind, realEstate = false;
+  if (/ホステス|コンパニオン|外交員|集金人|検針|プロボクサー|賞金/.test(k)) {
+    limit = 500000; kind = "外交員・ホステス・賞金等";
+  } else if (/あっせん|斡旋|仲介/.test(k)) {
+    limit = 150000; kind = "不動産の売買・貸付けのあっせん手数料"; realEstate = true;
+  } else if (/譲受け|譲受|不動産の購入|土地の購入|建物の購入/.test(k)) {
+    limit = 1000000; kind = "不動産等の譲受けの対価"; realEstate = true;
+  } else if (/不動産|家賃|賃借料|地代|使用料|権利金|更新料/.test(k)) {
+    limit = 150000; kind = "不動産の使用料等"; realEstate = true;
+  } else {
+    limit = 50000; kind = "報酬・料金等（原稿料・デザイン料・講演料・弁護士報酬など）";
+  }
+  if (realEstate && !IS_CORP_) {
+    return { required: false, limit: limit,
+      label: "提出義務なし（目安：不動産関係の支払調書は法人と不動産業者である個人が対象です。不動産業者の場合は年間" + fmt(limit) + "超で提出が必要）" };
+  }
+  var required = amount > limit;
+  return { required: required, limit: limit,
+    label: required
+      ? "提出が必要（目安：" + kind + "・年間" + fmt(limit) + "超）"
+      : "提出不要（目安：" + kind + "・年間" + fmt(limit) + "以下）" };
+}
+// 受け取った支払調書（報酬分）を支払者ごとに、帳簿の収入・源泉徴収額と照合する
+function renderSlipRecon_() {
+  var el = $("slipRecon");
+  if (!el) return;
+  var feeSlips = slips_().filter(function (s) { return s.kind !== "salary"; });
+  if (!feeSlips.length) { el.innerHTML = ""; return; }
+  var byPayer = {}, order = [];
+  feeSlips.forEach(function (s) {
+    if (!byPayer[s.payer]) { byPayer[s.payer] = { gross: 0, tax: 0 }; order.push(s.payer); }
+    byPayer[s.payer].gross += s.gross; byPayer[s.payer].tax += s.tax;
+  });
+  var rows = order.map(function (payer) {
+    var bookGross = 0, bookWh = 0;
+    Y().entries.forEach(function (e) {
+      if (e.kind === "income" && (e.memo || "").indexOf(payer) >= 0) {
+        bookGross += e.amount; bookWh += (e.wh || 0);
+      }
+    });
+    var s = byPayer[payer];
+    var diff = s.tax - bookWh;
+    return "<tr><td>" + esc(payer) + '</td><td class="num">' + fmt(s.gross) + '</td><td class="num">' + fmt(bookGross) +
+      '</td><td class="num">' + fmt(s.tax) + '</td><td class="num">' + fmt(bookWh) + '</td><td class="num">' +
+      (diff === 0 ? '<span class="ok">一致</span>' : '<span class="ng">差額 ' + fmt(Math.abs(diff)) + "</span>") + "</td></tr>";
+  }).join("");
+  el.innerHTML = '<h3>支払調書との照合（支払者ごと）</h3><div class="tblwrap"><table>' +
+    '<thead><tr><th>支払者</th><th class="num">票の支払金額</th><th class="num">帳簿の収入（摘要に支払者名を含む分）</th><th class="num">票の源泉徴収税額</th><th class="num">帳簿の源泉徴収額</th><th class="num">源泉の差額</th></tr></thead>' +
+    "<tbody>" + rows + "</tbody></table></div>" +
+    '<p class="note">帳簿側は、収入の摘要に支払者名が含まれている記録だけを集計しています。摘要に相手の名前を入れていない収入は含まれないため、差額が出る場合は入金明細と見比べてください。</p>';
+}
+
+// ----- 簡易課税の複数事業区分 -----
+var BIZ_NAMES_ = { "1": "第一種", "2": "第二種", "3": "第三種", "4": "第四種", "5": "第五種", "6": "第六種" };
+// みなし仕入率の計算。割合（課税売上高の割合）が入力されていれば加重平均し、
+// 75%以上の特例（1区分／2区分）が使える場合は控除額が大きくなる方を選ぶ（いずれも任意選択）
+function simpleRateCalc_(yd) {
+  var mix = yd.taxBizMix || {};
+  var parts = [];
+  ["1", "2", "3", "4", "5", "6"].forEach(function (k) {
+    var pct = Number(mix[k]) || 0;
+    if (pct > 0) parts.push({ biz: k, pct: pct, rate: SIMPLE_RATES[k] / 10 });
+  });
+  if (!parts.length) {
+    var biz = yd.taxBiz || "5";
+    return { rate: SIMPLE_RATES[biz] / 10, how: "みなし仕入率 " + (SIMPLE_RATES[biz] * 10) + "%（" + BIZ_NAMES_[biz] + "）" };
+  }
+  var total = parts.reduce(function (s, p) { return s + p.pct; }, 0);
+  parts.forEach(function (p) { p.share = p.pct / total; });
+  var weighted = parts.reduce(function (s, p) { return s + p.share * p.rate; }, 0);
+  var best = { rate: weighted, how: "複数事業区分の加重平均（みなし仕入率 約" + Math.round(weighted * 1000) / 10 + "%）" };
+  var sorted = parts.slice().sort(function (a, b) { return b.share - a.share; });
+  if (sorted[0].share >= 0.75) {
+    var r1 = sorted[0].rate;
+    if (r1 > best.rate) best = { rate: r1, how: "75%以上特例（" + BIZ_NAMES_[sorted[0].biz] + "のみなし仕入率 " + (r1 * 100) + "%を全体に適用）" };
+  } else if (parts.length >= 3 && sorted[0].share + sorted[1].share >= 0.75) {
+    var hi = sorted[0].rate >= sorted[1].rate ? sorted[0] : sorted[1];
+    var lo = sorted[0].rate >= sorted[1].rate ? sorted[1] : sorted[0];
+    var r2 = hi.share * hi.rate + (1 - hi.share) * lo.rate;
+    if (r2 > best.rate) best = { rate: r2, how: "2区分75%以上特例（みなし仕入率 約" + Math.round(r2 * 1000) / 10 + "%）" };
+  }
+  return best;
+}
+function renderTaxMixUI_() {
+  var wrap = $("taxBizMixWrap");
+  if (!wrap) return;
+  if (wrap.style) wrap.style.display = taxMode_() === "simple" ? "" : "none";
+  var mix = Y().taxBizMix || {};
+  var total = 0;
+  ["1", "2", "3", "4", "5", "6"].forEach(function (k) {
+    var el = $("mix" + k);
+    if (!el) return;
+    total += Number(mix[k]) || 0;
+    if (document.activeElement !== el) el.value = mix[k] ? mix[k] : "";
+  });
+  var note = $("mixNote");
+  if (note && total > 0) {
+    note.textContent = "入力中の割合の合計は " + total + "% です。" +
+      (total === 100 ? "この割合でみなし仕入率を加重計算します（75%以上の特例が使える場合は、控除額が大きくなる方を自動で選びます）。"
+                     : "合計が100%でないため、割合として按分して計算します。課税売上高全体に占める割合になるよう、合計100%にそろえることをおすすめします。") +
+      "固定資産の売却分は、これまでどおり第四種（60%）で分けて計算します。";
+  }
+}
+function readTaxMixUI_(yd) {
+  var mix = {}, any = false;
+  ["1", "2", "3", "4", "5", "6"].forEach(function (k) {
+    var el = $("mix" + k);
+    var v = el ? Number(el.value) : 0;
+    if (v > 0) { mix[k] = v; any = true; }
+  });
+  if (any) yd.taxBizMix = mix;
+  else delete yd.taxBizMix;
+}
+
+// ----- 暗号化バックアップ（WebCrypto PBKDF2＋AES-GCM） -----
+var B64_CHARS_ = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function b64Enc_(bytes) {
+  var out = "";
+  for (var i = 0; i < bytes.length; i += 3) {
+    var a = bytes[i], b = i + 1 < bytes.length ? bytes[i + 1] : 0, c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    out += B64_CHARS_[a >> 2] + B64_CHARS_[((a & 3) << 4) | (b >> 4)] +
+      (i + 1 < bytes.length ? B64_CHARS_[((b & 15) << 2) | (c >> 6)] : "=") +
+      (i + 2 < bytes.length ? B64_CHARS_[c & 63] : "=");
+  }
+  return out;
+}
+function b64Dec_(s) {
+  var rev = {};
+  for (var i = 0; i < B64_CHARS_.length; i++) rev[B64_CHARS_[i]] = i;
+  var bytes = [];
+  var clean = String(s || "").replace(/[^A-Za-z0-9+/=]/g, "");
+  for (var j = 0; j < clean.length; j += 4) {
+    var a = rev[clean[j]] || 0, b = rev[clean[j + 1]] || 0;
+    var c = clean[j + 2] === "=" ? 0 : (rev[clean[j + 2]] || 0);
+    var d = clean[j + 3] === "=" ? 0 : (rev[clean[j + 3]] || 0);
+    bytes.push((a << 2) | (b >> 4));
+    if (clean[j + 2] !== "=") bytes.push(((b & 15) << 4) | (c >> 2));
+    if (clean[j + 3] !== "=") bytes.push(((c & 3) << 6) | d);
+  }
+  return new Uint8Array(bytes);
+}
+function subtleCrypto_() {
+  var c = (typeof crypto !== "undefined") ? crypto : null;
+  return (c && c.subtle) ? c : null;
+}
+function deriveKey_(pass, salt, iterations) {
+  var c = subtleCrypto_();
+  return c.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"])
+    .then(function (base) {
+      return c.subtle.deriveKey(
+        { name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" },
+        base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    });
+}
+function encryptBackupText_(pass) {
+  var c = subtleCrypto_();
+  if (!c) return Promise.reject(new Error("このブラウザは暗号化（WebCrypto）に対応していません"));
+  var salt = c.getRandomValues(new Uint8Array(16));
+  var iv = c.getRandomValues(new Uint8Array(12));
+  var iterations = 210000;
+  return deriveKey_(pass, salt, iterations).then(function (key) {
+    return c.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(jsonBackupText_()));
+  }).then(function (ct) {
+    return JSON.stringify({
+      app: (IS_CORP_ ? "bookkeeping-tool-corp" : "bookkeeping-tool") + "-encrypted",
+      version: 1, kdf: "PBKDF2-SHA256", iterations: iterations,
+      salt: b64Enc_(salt), iv: b64Enc_(iv), data: b64Enc_(new Uint8Array(ct)),
+      exportedAt: new Date().toISOString()
+    });
+  });
+}
+function decryptBackupText_(obj, pass) {
+  var c = subtleCrypto_();
+  if (!c) return Promise.reject(new Error("このブラウザは暗号化（WebCrypto）に対応していません"));
+  return deriveKey_(pass, b64Dec_(obj.salt), obj.iterations || 210000).then(function (key) {
+    return c.subtle.decrypt({ name: "AES-GCM", iv: b64Dec_(obj.iv) }, key, b64Dec_(obj.data));
+  }).then(function (pt) {
+    return new TextDecoder().decode(pt);
+  });
+}
+function exportEncryptedBackup_() {
+  var pass = $("encPass") ? $("encPass").value : "";
+  if (!pass) { alert("パスフレーズを入れてください。"); return; }
+  if (pass.length < 8 && !confirm("パスフレーズが8文字未満です。短いパスフレーズは推測されやすくなります。このまま書き出しますか？")) return;
+  encryptBackupText_(pass).then(function (text) {
+    var blob = new Blob([text], { type: "application/json;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "帳簿ツール用バックアップ（暗号化）" + tsSuffix_() + ".json";
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    if ($("encPass")) $("encPass").value = "";
+    markExported(true);
+    alert("暗号化バックアップを書き出しました。復元には同じパスフレーズが必要です。パスフレーズはこのツールに保存されません。");
+  }).catch(function (e) {
+    alert("暗号化バックアップを書き出せませんでした。\n理由：" + (e && e.message ? e.message : e));
+  });
+}
+function restoreAnyBackup_(text) {
+  var data = null;
+  try { data = JSON.parse(String(text).replace(/^\ufeff/, "")); } catch (e) {}
+  var expectEnc = (IS_CORP_ ? "bookkeeping-tool-corp" : "bookkeeping-tool") + "-encrypted";
+  if (data && data.app === expectEnc) {
+    var pass = prompt("暗号化バックアップです。書き出し時に設定したパスフレーズを入力してください。");
+    if (pass == null || pass === "") { alert("パスフレーズが入力されなかったため、復元を中止しました。"); return; }
+    decryptBackupText_(data, pass).then(function (plain) {
+      restoreJsonBackup(plain);
+    }).catch(function () {
+      alert("復元できませんでした。パスフレーズが違うか、ファイルが壊れています。");
+    });
+    return;
+  }
+  restoreJsonBackup(text);
+}
+
+// ----- 複数タブ競合の警告と PWA 更新案内 -----
+function renderTabWarn_() {
+  var el = $("tabWarn");
+  if (!el) return;
+  if (tabConflict_) {
+    el.style.display = "";
+    el.innerHTML = "注意：別のタブ（または別の画面）でデータが変更されています。この画面の古い状態で上書き保存しないよう、保存を止めています。" +
+      ' <button class="btn btn-sm" id="tabReloadBtn">再読み込みして最新の状態にする</button>';
+    var b = $("tabReloadBtn");
+    if (b) b.addEventListener("click", function () { if (typeof location !== "undefined") location.reload(); });
+  } else {
+    el.style.display = "none";
+    el.innerHTML = "";
+  }
+}
+function showSwWarn_() {
+  var el = $("swWarn");
+  if (!el) return;
+  el.style.display = "";
+  el.innerHTML = "新しい版のツールが用意できました。" +
+    ' <button class="btn btn-sm" id="swReloadBtn">再読み込みして新しい版を使う</button>' +
+    "（入力中の内容がある場合は、先にバックアップを書き出してください）";
+  var b = $("swReloadBtn");
+  if (b) b.addEventListener("click", function () { if (typeof location !== "undefined") location.reload(); });
+}
+function initExtra_() {
+  var bankAdd = $("bankAddBtn");
+  if (bankAdd) bankAdd.addEventListener("click", function () {
+    var name = $("bankNewName").value.trim();
+    if (!name) { alert("口座の名前を入れてください。"); return; }
+    if (bankAccounts_().some(function (a) { return a.name === name; })) { alert("同じ名前の口座が既にあります。"); return; }
+    if (!Array.isArray(store.bankAccounts)) store.bankAccounts = [];
+    store.bankAccounts.push({ id: uid(), name: name });
+    $("bankNewName").value = "";
+    bankSelSig_ = ""; opBankSig_ = "";
+    save(); renderAll();
+  });
+  var masterList = $("bankMasterList");
+  if (masterList) masterList.addEventListener("click", function (ev) {
+    var id = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-bank-del") : null;
+    if (!id) return;
+    if (!confirm("この口座を削除しますか？記録そのものは消えず、口座未指定として扱われます。")) return;
+    store.bankAccounts = bankAccounts_().filter(function (a) { return a.id !== id; });
+    bankSelSig_ = ""; opBankSig_ = "";
+    save(); renderAll();
+  });
+  var uiPr = $("uiPayrollSel");
+  if (uiPr) uiPr.addEventListener("change", function () {
+    store.uiPayroll = uiPr.value;
+    save(); renderAll();
+  });
+  var encBtn = $("exportEncJson");
+  if (encBtn) encBtn.addEventListener("click", exportEncryptedBackup_);
+  var chkBody = $("checklistBody");
+  if (chkBody) chkBody.addEventListener("change", function (ev) {
+    var key = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-check") : null;
+    if (!key) return;
+    var yd = Y();
+    if (!yd.checks) yd.checks = {};
+    yd.checks[key] = !!ev.target.checked;
+    save(); renderChecklist_();
+  });
+  var bankBody = $("bankBody");
+  if (bankBody) bankBody.addEventListener("change", function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    var actualId = t.getAttribute("data-recon-actual");
+    var dateId = t.getAttribute("data-recon-date");
+    var yd = Y();
+    if (!yd.bankRecon) yd.bankRecon = {};
+    if (actualId != null) {
+      var v = yenVal_(t.value);
+      if (v.error) { alert("実残高は数字で入れてください。"); renderBank_(); return; }
+      if (!yd.bankRecon[actualId]) yd.bankRecon[actualId] = {};
+      yd.bankRecon[actualId].actual = v.empty ? "" : Math.floor(v.value);
+      if (!yd.bankRecon[actualId].date) yd.bankRecon[actualId].date = todayStr();
+      save(); renderBank_();
+    } else if (dateId != null) {
+      if (!yd.bankRecon[dateId]) yd.bankRecon[dateId] = {};
+      yd.bankRecon[dateId].date = t.value || "";
+      save();
+    }
+  });
+  // 別のタブの保存を検知する
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("storage", function (ev) {
+      if (ev.key !== LS_KEY || !ev.newValue) return;
+      try {
+        var rev = JSON.parse(ev.newValue)._rev;
+        if (rev && rev !== loadedRev_) { tabConflict_ = true; renderTabWarn_(); }
+      } catch (e) {}
+    });
+  }
+  // PWA（ホーム画面追加・オフライン起動）。更新が来たら再読み込みを案内する
+  if (typeof navigator !== "undefined" && navigator.serviceWorker &&
+      typeof location !== "undefined" && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      reg.addEventListener("updatefound", function () {
+        var nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener("statechange", function () {
+          if (nw.state === "installed" && navigator.serviceWorker.controller) showSwWarn_();
+        });
+      });
+    }).catch(function () {});
+  }
+}
+
 function init() {
   renderSaveWarn_();
   if (loadError_) alert("保存されていたデータを読み取れませんでした（データが壊れている可能性があります）。\n上書き保存される前に、入出力タブからバックアップの復元を試してください。");
@@ -3903,12 +4970,11 @@ function init() {
     yearSel.appendChild(o);
   }
   yearSel.value = store.currentYear;
-  fillSelect($("inAccount"), INCOME_ACCOUNTS);
-  [["__ar", "売掛金の回収（売上にはなりません）"], ["__ownerc", "事業主借（事業への資金投入）"]].forEach(function (x) {
+  refreshAccountSelects_(true);
+  if (false) [["__ar", "売掛金の回収（売上にはなりません）"], ["__ownerc", "事業主借（事業への資金投入）"]].forEach(function (x) {
     var o = document.createElement("option"); o.value = x[0]; o.textContent = x[1]; $("inAccount").appendChild(o);
   });
-  fillSelect($("exAccount"), expensePickNames_().concat(["預り金"]));
-  [["__ap", "未払金の支払い（経費にはなりません）"], ["__ownerd", "事業主貸（私用のお金）"]].forEach(function (x) {
+  if (false) [["__ap", "未払金の支払い（経費にはなりません）"], ["__ownerd", "事業主貸（私用のお金）"]].forEach(function (x) {
     var o = document.createElement("option"); o.value = x[0]; o.textContent = x[1]; $("exAccount").appendChild(o);
   });
   ["fxFrom", "fxTo"].forEach(function (id) {
@@ -3916,7 +4982,7 @@ function init() {
     for (var m = 1; m <= 12; m++) { var o2 = document.createElement("option"); o2.value = String(m); o2.textContent = m + "月"; sel.appendChild(o2); }
   });
   $("fxFrom").value = "1"; $("fxTo").value = "12";
-  fillSelect($("fxAccount"), expensePickNames_());
+  /* fxAccount は refreshAccountSelects_ で初期化 */
   fillSelect($("mnDebit"), ALL_ACCOUNTS);
   fillSelect($("mnCredit"), ALL_ACCOUNTS);
   fillSelect($("asAccount"), FA_ACCOUNTS);
@@ -3961,6 +5027,7 @@ function init() {
       Array.prototype.forEach.call(document.querySelectorAll("#tabBar button"), function (x) { x.classList.remove("on"); });
       Array.prototype.forEach.call(document.querySelectorAll(".tabpage"), function (x) { x.classList.remove("on"); });
       b.classList.add("on");
+      Array.prototype.forEach.call(document.querySelectorAll("#tabBar button"), function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
       $("tab-" + b.getAttribute("data-tab")).classList.add("on");
     });
   });
@@ -3970,10 +5037,20 @@ function init() {
   Array.prototype.forEach.call(document.querySelectorAll(".card.fold"), function (card) {
     var key = card.getAttribute("data-fold");
     if (foldState[key]) card.classList.add("open");
-    card.querySelector("h2").addEventListener("click", function () {
+    var foldH = card.querySelector("h2");
+    function syncFoldAria_() { foldH.setAttribute("aria-expanded", card.classList.contains("open") ? "true" : "false"); }
+    foldH.setAttribute("tabindex", "0");
+    foldH.setAttribute("role", "button");
+    syncFoldAria_();
+    function toggleFold_() {
       card.classList.toggle("open");
       foldState[key] = card.classList.contains("open");
+      syncFoldAria_();
       try { localStorage.setItem("bk_fold_v1", JSON.stringify(foldState)); } catch (e) {}
+    }
+    foldH.addEventListener("click", toggleFold_);
+    foldH.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); toggleFold_(); }
     });
   });
   $("slKind").addEventListener("change", function () {
@@ -4101,7 +5178,7 @@ function init() {
     var f = $("restoreJsonFile").files[0];
     if (!f) return;
     var reader = new FileReader();
-    reader.onload = function () { restoreJsonBackup(String(reader.result)); };
+    reader.onload = function () { restoreAnyBackup_(String(reader.result)); };
     reader.readAsText(f);
   });
   $("carryBtn").addEventListener("click", function () {
@@ -4119,6 +5196,7 @@ function init() {
     yd.opening.recv = cb.recv || 0; yd.opening.prepaid = cb.prepaid || 0;
     yd.opening.adv = cb.adv || 0; yd.opening.accExp = cb.accExp || 0;
     yd.opening.allowance = cb.allowance || 0;
+    if (cb.bankAccounts) yd.opening.bankAccounts = cb.bankAccounts;
     regenClosingInv_();
     touch(); renderAll();
     alert(prev + "年の期末残高を繰り越しました。");
@@ -4134,6 +5212,7 @@ function init() {
     yd.taxMode = $("taxModeSel").value;
     yd.taxRegDate = $("taxRegDate").value || "";
     yd.taxBiz = $("taxBizSel").value;
+    readTaxMixUI_(yd);
     // 3割特例の確認チェックは、renderAll が保存済みの値でチェックボックスを上書きする前に読み取る
     var swNow = ["swCk1", "swCk2", "swCk3", "swCk4"].map(function (id) { var el = $(id); return !!(el && el.checked); });
     touch(); renderAll();
@@ -4164,7 +5243,7 @@ function init() {
       if (!yearCheck_($("inDate").value)) return;
       yd = Y();
       var debitS = $("inMethod").value === "cash" ? "現金" : "普通預金";
-      regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("inDate").value, kind: "manual", debit: debitS, credit: acct === "__ar" ? "売掛金" : "事業主借", amount: amount, memo: $("inMemo").value.trim() || (acct === "__ar" ? "売掛金の回収" : "事業主借（事業への資金投入）"), source: "simple" });
+      regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("inDate").value, kind: "manual", bankId: bankSelVal_("inBank"), debit: debitS, credit: acct === "__ar" ? "売掛金" : "事業主借", amount: amount, memo: $("inMemo").value.trim() || (acct === "__ar" ? "売掛金の回収" : "事業主借（事業への資金投入）"), source: "simple" });
       touch(); renderAll();
       $("inAmount").value = ""; $("inMemo").value = ""; $("inWh").value = "";
       return;
@@ -4178,7 +5257,7 @@ function init() {
     }
     if (!yearCheck_($("inDate").value)) return;
     yd = Y();
-    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("inDate").value, kind: "income", account: acct, amount: amount, method: $("inMethod").value, memo: $("inMemo").value.trim(), wh: wh, tax: $("inTax").value, source: "simple" });
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("inDate").value, kind: "income", bankId: bankSelVal_("inBank"), account: acct, amount: amount, method: $("inMethod").value, memo: $("inMemo").value.trim(), wh: wh, tax: $("inTax").value, source: "simple" });
     touch(); renderAll();
     $("inAmount").value = ""; $("inMemo").value = ""; $("inWh").value = "";
   });
@@ -4196,7 +5275,7 @@ function init() {
       if (!yearCheck_($("exDate").value)) return;
       yd = Y();
       var creditS = $("exMethod").value === "cash" ? "現金" : "普通預金";
-      regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "manual", debit: acct === "__ap" ? "未払金" : "事業主貸", credit: creditS, amount: amount, memo: $("exMemo").value.trim() || (acct === "__ap" ? "未払金の支払い" : "事業主貸（私用のお金）"), source: "simple" });
+      regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "manual", bankId: bankSelVal_("exBank"), debit: acct === "__ap" ? "未払金" : "事業主貸", credit: creditS, amount: amount, memo: $("exMemo").value.trim() || (acct === "__ap" ? "未払金の支払い" : "事業主貸（私用のお金）"), source: "simple" });
       touch(); renderAll();
       $("exAmount").value = ""; $("exMemo").value = ""; $("exWh").value = ""; $("exPayee").value = "";
       return;
@@ -4210,7 +5289,7 @@ function init() {
     }
     if (!yearCheck_($("exDate").value)) return;
     yd = Y();
-    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "expense", account: acct, amount: amount, method: $("exMethod").value, memo: $("exMemo").value.trim(), wh: ewh2, payee: $("exPayee").value.trim(), tax: $("exTax").value, source: "simple" });
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("exDate").value, kind: "expense", bankId: bankSelVal_("exBank"), account: acct, amount: amount, method: $("exMethod").value, memo: $("exMemo").value.trim(), wh: ewh2, payee: $("exPayee").value.trim(), tax: $("exTax").value, source: "simple" });
     touch(); renderAll();
     $("exAmount").value = ""; $("exMemo").value = ""; $("exWh").value = ""; $("exPayee").value = "";
   });
@@ -4227,7 +5306,7 @@ function init() {
     var fTo = parseInt($("fxTo").value, 10) || 12;
     if (fFrom > fTo) { alert("開始月は終了月より前にしてください。"); return; }
     var yd = Y();
-    yd.fixed.push({ id: uid(), account: $("fxAccount").value, amount: amount, day: day, method: $("fxMethod").value, split: split, memo: $("fxMemo").value.trim(), tax: $("fxTax").value, active: true, from: fFrom, to: fTo });
+    yd.fixed.push({ id: uid(), bankId: bankSelVal_("fxBank"), account: $("fxAccount").value, amount: amount, day: day, method: $("fxMethod").value, split: split, memo: $("fxMemo").value.trim(), tax: $("fxTax").value, active: true, from: fFrom, to: fTo });
     regenFixed(); touch(); renderAll();
     $("fxAmount").value = ""; $("fxMemo").value = "";
   });
@@ -4240,7 +5319,7 @@ function init() {
     if (!yearCheck_($("mnDate").value)) return;
     if ($("mnDebit").value === $("mnCredit").value) { alert("借方と貸方に同じ項目は選べません。"); return; }
     var yd = Y();
-    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("mnDate").value, kind: "manual", debit: $("mnDebit").value, credit: $("mnCredit").value, amount: amount, memo: $("mnMemo").value.trim(), tax: $("mnTax").value, source: "manual" });
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("mnDate").value, kind: "manual", bankId: bankSelVal_("mnBank"), debit: $("mnDebit").value, credit: $("mnCredit").value, amount: amount, memo: $("mnMemo").value.trim(), tax: $("mnTax").value, source: "manual" });
     touch(); renderAll();
     $("mnAmount").value = ""; $("mnMemo").value = "";
   });
@@ -4253,6 +5332,7 @@ function init() {
       if (ov === null) return;
       yd.opening[opIds[oi][1]] = ov;
     }
+    readOpeningBankAccounts_(yd);
     regenClosingInv_();
     touch(); renderAll();
     alert("期首残高を保存しました。");
@@ -4374,7 +5454,7 @@ function init() {
     var k = b.getAttribute("data-exp");
     if (k === "journal") exportJournalCSV(); else if (k === "ledger") exportLedgerCSV(); else if (k === "log") exportLogCSV();
     else if (k === "financial") exportFinancialCSV(); else if (k === "guide") exportGuideCSV(); else if (k === "payee") exportPayeeCSV();
-    else if (k === "payroll") exportPayrollCSV(); else if (k === "choshu") exportChoshuCSV(); else if (k === "hotei") exportHoteiCSV();
+    else if (k === "payroll") exportPayrollCSV(); else if (k === "choshu") exportChoshuCSV(); else if (k === "hotei") exportHoteiCSV(); else if (k === "trial") exportTrialCSV();
   }); });
   $("importFile").addEventListener("change", function () {
     var f = $("importFile").files[0];
@@ -4425,7 +5505,7 @@ function init() {
     if ($("trFrom").value === $("trTo").value) { alert("移動元と移動先に同じ項目は選べません。"); return; }
     if (!yearCheck_($("trDate").value)) return;
     var yd = Y();
-    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("trDate").value, kind: "manual", debit: $("trTo").value, credit: $("trFrom").value, amount: amount, memo: $("trMemo").value.trim() || ($("trFrom").value + "から" + $("trTo").value + "へ振替"), source: "transfer" });
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("trDate").value, kind: "manual", bankFrom: bankSelVal_("trBankFrom"), bankTo: bankSelVal_("trBankTo"), debit: $("trTo").value, credit: $("trFrom").value, amount: amount, memo: $("trMemo").value.trim() || ($("trFrom").value + "から" + $("trTo").value + "へ振替"), source: "transfer" });
     touch(); renderAll();
     $("trAmount").value = ""; $("trMemo").value = "";
   });
@@ -4453,7 +5533,7 @@ function init() {
       defMemo = kind === "purchaseReturn" ? "仕入戻し" : "仕入値引き";
     }
     var yd = Y();
-    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("rtDate").value, kind: "manual", debit: debit, credit: credit, amount: amount, memo: $("rtMemo").value.trim() || defMemo, tax: $("rtTax").value, source: "return" });
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("rtDate").value, kind: "manual", bankId: bankSelVal_("rtBank"), debit: debit, credit: credit, amount: amount, memo: $("rtMemo").value.trim() || defMemo, tax: $("rtTax").value, source: "return" });
     touch(); renderAll();
     $("rtAmount").value = ""; $("rtMemo").value = "";
   });
@@ -4482,12 +5562,12 @@ function init() {
     var acct = $("bwMethod").value === "cash" ? "現金" : "普通預金";
     var memo = $("bwMemo").value.trim();
     if (kind === "borrow") {
-      regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("bwDate").value, kind: "manual", debit: acct, credit: "借入金", amount: amount, memo: memo || "借入", source: "loan" });
+      regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("bwDate").value, kind: "manual", bankId: bankSelVal_("bwBank"), debit: acct, credit: "借入金", amount: amount, memo: memo || "借入", source: "loan" });
     } else {
-      if (amount > 0) regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("bwDate").value, kind: "manual", debit: "借入金", credit: acct, amount: amount, memo: (memo ? memo + " " : "") + "返済（元本）", source: "loan" });
+      if (amount > 0) regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("bwDate").value, kind: "manual", bankId: bankSelVal_("bwBank"), debit: "借入金", credit: acct, amount: amount, memo: (memo ? memo + " " : "") + "返済（元本）", source: "loan" });
       if (interest > 0) {
         var intAcct = EXP_MAP["支払利息"] ? "支払利息" : "利子割引料";
-        regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("bwDate").value, kind: "manual", debit: intAcct, credit: acct, amount: interest, memo: (memo ? memo + " " : "") + "返済（利息）", tax: "out", source: "loan" });
+        regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("bwDate").value, kind: "manual", bankId: bankSelVal_("bwBank"), debit: intAcct, credit: acct, amount: interest, memo: (memo ? memo + " " : "") + "返済（利息）", tax: "out", source: "loan" });
       }
     }
     touch(); renderAll();
@@ -4571,6 +5651,7 @@ function init() {
     if (guardLocked_()) return;
     openWizard_();
   });
+  initExtra_();
   regenClosingInv_();
   regenAssets();
   save();
