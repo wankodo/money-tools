@@ -304,7 +304,7 @@ gtag('config', 'G-QQ4435VBMK');
         <p class="note">請求した金額から所得税を天引きされて入金されたときは、天引きされた金額を入れてください。売上は総額のまま記録され、天引き分は「税金の前払い」として分けて記録します。源泉徴収がない収入では空欄のままで大丈夫です。</p>
         <div class="taxField">
           <label class="flabel" for="inTax">消費税の区分</label>
-          <select id="inTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+          <select id="inTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="1">課税 1%（飲食料品の特例税率・2027年4月〜2029年3月）</option><option value="out">対象外・非課税</option></select>
         </div>
         <label class="flabel" for="inMemo">摘要（店名・内容など）</label>
         <input type="text" id="inMemo" placeholder="例：○○商店 売上">
@@ -348,7 +348,7 @@ gtag('config', 'G-QQ4435VBMK');
         <p class="note">源泉徴収した報酬の支払先を入れておくと、集計タブで支払先ごとに集計され、支払調書づくりに使えます。</p>
         <div class="taxField">
           <label class="flabel" for="exTax">消費税の区分</label>
-          <select id="exTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+          <select id="exTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="1">課税 1%（飲食料品の特例税率・2027年4月〜2029年3月）</option><option value="out">対象外・非課税</option></select>
         </div>
         <label class="flabel" for="exMemo">摘要（店名・内容など）</label>
         <input type="text" id="exMemo" placeholder="例：コンビニ コピー用紙">
@@ -417,7 +417,7 @@ gtag('config', 'G-QQ4435VBMK');
         </div>
         <div class="taxField">
           <label class="flabel" for="rtTax">消費税の区分</label>
-          <select id="rtTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+          <select id="rtTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="1">課税 1%（飲食料品の特例税率・2027年4月〜2029年3月）</option><option value="out">対象外・非課税</option></select>
         </div>
         <div class="bankField" style="display:none">
           <label class="flabel" for="rtBank">返金・返金を受けた口座（銀行の場合）</label>
@@ -507,7 +507,7 @@ gtag('config', 'G-QQ4435VBMK');
         <div>
           <div class="taxField">
           <label class="flabel" for="fxTax">消費税の区分</label>
-          <select id="fxTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+          <select id="fxTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="1">課税 1%（飲食料品の特例税率・2027年4月〜2029年3月）</option><option value="out">対象外・非課税</option></select>
         </div>
         <div class="bankField" style="display:none">
           <label class="flabel" for="fxBank">引き落としの口座（銀行の場合）</label>
@@ -584,7 +584,7 @@ gtag('config', 'G-QQ4435VBMK');
         <div class="frow">
           <div class="taxField">
             <label class="flabel" for="mnTax">消費税の区分</label>
-            <select id="mnTax"><option value="auto">自動（科目で判定）</option><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+            <select id="mnTax"><option value="auto">自動（科目で判定）</option><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="1">課税 1%（飲食料品の特例税率・2027年4月〜2029年3月）</option><option value="out">対象外・非課税</option></select>
           </div>
           <div><p class="note" style="margin-top:24px">売上・経費の科目が入る仕訳だけが消費税集計の対象です。区分を選ばずに登録した昔の詳細入力は、集計に含めません。</p></div>
         </div>
@@ -618,7 +618,7 @@ gtag('config', 'G-QQ4435VBMK');
         <div>
           <div class="taxField">
           <label class="flabel" for="asTax">消費税の区分</label>
-          <select id="asTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+          <select id="asTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="1">課税 1%（飲食料品の特例税率・2027年4月〜2029年3月）</option><option value="out">対象外・非課税</option></select>
         </div>
         <label class="flabel" for="asPrice">取得価額（円）</label>
           <input type="text" inputmode="numeric" id="asPrice" min="0" step="1" placeholder="例：250000">
@@ -726,7 +726,7 @@ gtag('config', 'G-QQ4435VBMK');
         </div>
         <div>
           <label class="flabel" for="dpTax">売却時の消費税区分（売却のときだけ）</label>
-          <select id="dpTax"><option value="">選んでください</option><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">非課税・対象外（土地など）</option></select>
+          <select id="dpTax"><option value="">選んでください</option><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="1">課税 1%（飲食料品の特例税率・2027年4月〜2029年3月）</option><option value="out">非課税・対象外（土地など）</option></select>
         </div>
       </div>
       <p class="note">売却の消費税区分は、購入時の区分とは別に判定してください。たとえば土地の売却は非課税ですし、購入時に課税仕入れにならなかった事業用資産でも、売却が課税売上になることがあります。</p>
@@ -779,7 +779,7 @@ gtag('config', 'G-QQ4435VBMK');
         <div>
           <div class="taxField">
             <label class="flabel" for="clTax">消費税の区分</label>
-            <select id="clTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+            <select id="clTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="1">課税 1%（飲食料品の特例税率・2027年4月〜2029年3月）</option><option value="out">対象外・非課税</option></select>
           </div>
         </div>
       </div>
@@ -1325,7 +1325,7 @@ gtag('config', 'G-QQ4435VBMK');
           </select>
         </div>
       </div>
-      <p class="note">課税事業者になった日を入れると、その日より前の取引は消費税の集計から自動で外れます。簡易課税は事前の届出が必要です。複数の事業区分がある場合は、下の「事業区分ごとの課税売上の割合」で割合を入れると、みなし仕入率を加重計算します（75%以上の特例が使える場合は、控除額が大きくなる方を自動で選びます）。割合を入れない場合は、上の事業区分1つで計算します。2割特例は、令和8年9月30日を含む課税期間までが対象です。</p>
+      <p class="note">課税事業者になった日を入れると、その日より前の取引は消費税の集計から自動で外れます。簡易課税は事前の届出が必要です。複数の事業区分がある場合は、下の「事業区分ごとの課税売上の割合」で割合を入れると、みなし仕入率を加重計算します（75%以上の特例が使える場合は、控除額が大きくなる方を自動で選びます）。割合を入れない場合は、上の事業区分1つで計算します。2027年4月1日から2029年3月31日までは飲食料品の譲渡が特例税率1%（新聞定期購読は8%のまま）となり、簡易課税では飲食料品（1%対象）の売上税額と同額を仕入税額に計上する特例計算を行います。その場合、事業区分の割合は飲食料品の譲渡を除いた課税売上の割合で入れてください（この制度は2026年12月時点で法案が国会審議中です）。2割特例は、令和8年9月30日を含む課税期間までが対象です。</p>
       <div id="taxBizMixWrap">
         <p class="note" style="font-weight:bold">簡易課税：事業区分ごとの課税売上の割合（％・複数事業の場合だけ）</p>
         <div class="frow3">
@@ -2063,7 +2063,7 @@ function renderAssets() {
     var dtaxHtml = "";
     if (a.disposed && a.disposed.type === "sale" && (a.disposed.tax == null || a.disposed.tax === "")) {
       dtaxHtml = '<br><span class="note">売却時区分未選択（購入時区分で計算中）</span> ' +
-        '<select data-dtax="' + a.id + '"><option value="">売却時の消費税区分を選んで補正</option><option value="10">課税 10%</option><option value="8">課税 8%</option><option value="out">対象外・非課税</option></select>';
+        '<select data-dtax="' + a.id + '"><option value="">売却時の消費税区分を選んで補正</option><option value="10">課税 10%</option><option value="8">課税 8%</option><option value="1">課税 1%（飲食料品の特例税率）</option><option value="out">対象外・非課税</option></select>';
     }
     else if (et === "lump") methodLabel = "一括償却";
     else if (et === "small") methodLabel = "少額特例（即時）";
@@ -2546,7 +2546,7 @@ function validateBackup_(data) {
       if (!isNum(e.amount) || e.amount < 0) return yk + "年の記録の" + (ei + 1) + "件目の金額が正しくありません";
       if (e.wh != null && (!isNum(e.wh) || e.wh < 0)) return yk + "年の記録の" + (ei + 1) + "件目の源泉徴収額が正しくありません";
       if (e.kind === "manual" && (typeof e.debit !== "string" || typeof e.credit !== "string")) return yk + "年の記録の" + (ei + 1) + "件目の借方・貸方が正しくありません";
-      if (e.tax != null && ["10", "8", "out", "auto"].indexOf(e.tax) < 0) return yk + "年の記録の" + (ei + 1) + "件目の消費税区分が正しくありません";
+      if (e.tax != null && ["10", "8", "1", "out", "auto"].indexOf(e.tax) < 0) return yk + "年の記録の" + (ei + 1) + "件目の消費税区分が正しくありません";
     }
   }
   if (data.payees != null && !isObj(data.payees) && !Array.isArray(data.payees)) return "支払先マスターの形式が正しくありません";
@@ -2654,7 +2654,7 @@ function taxOf_(e) {
 }
 function taxAgg_() {
   var yd = Y();
-  var sales = { "10": 0, "8": 0 }, purch = { "10": 0, "8": 0 };
+  var sales = { "10": 0, "8": 0, "1": 0 }, purch = { "10": 0, "8": 0, "1": 0 };
   yd.entries.forEach(function (e) {
     if (e.kind === "manual") {
       // 手書き仕訳（Square の払い戻し・手数料の返金など）も、損益集計（aggregate）と同じ向きで消費税集計に反映する。
@@ -2667,7 +2667,7 @@ function taxAgg_() {
       if (e.source === "manual" && !e.tax) return;
       var mCat = function (acct, kind) {
         var c = (e.tax && e.tax !== "auto") ? e.tax : taxDefaultFor(kind, acct);
-        return (c === "10" || c === "8") ? c : null;
+        return (c === "10" || c === "8" || c === "1") ? c : null;
       };
       if (INCOME_ACCOUNTS.indexOf(e.debit) >= 0) { var mcd = mCat(e.debit, "income"); if (mcd) sales[mcd] -= e.amount; }
       if (INCOME_ACCOUNTS.indexOf(e.credit) >= 0) { var mcc = mCat(e.credit, "income"); if (mcc) sales[mcc] += e.amount; }
@@ -2677,7 +2677,7 @@ function taxAgg_() {
       return;
     }
     var t = taxOf_(e);
-    if (t !== "10" && t !== "8") return;
+    if (t !== "10" && t !== "8" && t !== "1") return;
     if (e.kind === "income") sales[t] += e.amount;
     else if (e.kind === "expense" && EXP_MAP[e.account] && EXP_MAP[e.account].attr === "expense") {
       if (e.source === "asset") return; // 資産の即時償却分は台帳ベースで入れる（下記）
@@ -2691,21 +2691,21 @@ function taxAgg_() {
     if (a.openingBalance != null) return; // 期首未償却残高から登録した資産は、取得年の課税仕入ではない
     if (parseInt(a.acqDate.slice(0, 4), 10) !== cyTax) return;
     var t = a.tax || "10";
-    if (t !== "10" && t !== "8") return;
+    if (t !== "10" && t !== "8" && t !== "1") return;
     if (yd.taxRegDate && a.acqDate < yd.taxRegDate) return;
     purch[t] += Math.round(a.price * (a.ratio == null ? 100 : a.ratio) / 100);
   });
   // 資産の売却：売却した年の分だけ、売却代金のうち事業で使う分を、その資産の消費税区分で課税売上に入れる。
   // 除却は課税売上ではないので入れない。売却の仕訳は kind:"manual" で作られ、上の entries ループでは売上として数えないため、ここで入れても二重計上にはならない
   var saleAdd = false;
-  var saleSales = { "10": 0, "8": 0 };
+  var saleSales = { "10": 0, "8": 0, "1": 0 };
   (store.assets || []).forEach(function (a) {
     if (!a.disposed || a.disposed.type !== "sale") return;
     if (parseInt(a.disposed.date.slice(0, 4), 10) !== cyTax) return;
     // 売却の税区分は購入時とは別に判定する（土地など購入が対象外でも売却が課税になる資産や、その逆があるため）。
     // 処分登録で選んだ売却時の区分（disposed.tax）を優先し、保存されていない旧データだけ従来どおり購入時の区分で計算する
     var t = (a.disposed.tax != null && a.disposed.tax !== "") ? a.disposed.tax : (a.tax || "10");
-    if (t !== "10" && t !== "8") return;
+    if (t !== "10" && t !== "8" && t !== "1") return;
     if (yd.taxRegDate && a.disposed.date < yd.taxRegDate) return;
     saleAdd = true; // この年に課税売上へ加算される売却がある（renderTax の簡易課税の注意書きの表示判定に使う）
     var saleAmt = Math.round((a.disposed.price || 0) * (a.ratio == null ? 100 : a.ratio) / 100);
@@ -2717,11 +2717,13 @@ function taxAgg_() {
     var ex = Math.floor(incl * 100 / (100 + rate));
     return Math.floor(ex / 1000) * 1000;
   }
-  var std10 = taxBase_(sales["10"], 10), std8 = taxBase_(sales["8"], 8);
-  var standard = std10 + std8;
-  // 国税の消費税額：標準額×7.8%（軽減税率分は×6.24%）
-  var sTax10 = Math.floor(std10 * 0.078), sTax8 = Math.floor(std8 * 0.0624);
-  var sTax = sTax10 + sTax8;
+  var std10 = taxBase_(sales["10"], 10), std8 = taxBase_(sales["8"], 8), std1 = taxBase_(sales["1"], 1);
+  var standard = std10 + std8 + std1;
+  // 国税の消費税額：標準額×7.8%（軽減税率分は×6.24%、飲食料品の特例税率1%分は×0.78%）
+  // 飲食料品の特例税率：2027年4月1日〜2029年3月31日の飲食料品の譲渡は1%（国0.78%＋地方0.22%）。
+  // 新聞定期購読は対象外で8%のまま。根拠：国税庁「飲食料品に係る2年間の消費税率引下げに関するQ&A」
+  var sTax10 = Math.floor(std10 * 0.078), sTax8 = Math.floor(std8 * 0.0624), sTax1 = Math.floor(std1 * 0.0078);
+  var sTax = sTax10 + sTax8 + sTax1;
   function saleTaxShare_(inclTotal, inclSale, rate, taxPart) {
     if (inclSale <= 0 || inclTotal <= 0 || taxPart <= 0) return 0;
     var exTotal = Math.floor(inclTotal * 100 / (100 + rate));
@@ -2729,18 +2731,22 @@ function taxAgg_() {
     if (exTotal <= 0) return 0;
     return Math.floor(taxPart * exSale / exTotal);
   }
-  var sTaxSale = saleTaxShare_(sales["10"], saleSales["10"], 10, sTax10) + saleTaxShare_(sales["8"], saleSales["8"], 8, sTax8);
+  var sTaxSale = saleTaxShare_(sales["10"], saleSales["10"], 10, sTax10) + saleTaxShare_(sales["8"], saleSales["8"], 8, sTax8) + saleTaxShare_(sales["1"], saleSales["1"], 1, sTax1);
   var sTaxNormal = sTax - sTaxSale;
+  // 飲食料品（1%対象）の通常売上に係る売上税額（国税分）。簡易課税等の特例で同額を控除する
+  var sTaxFood = sTax1 - saleTaxShare_(sales["1"], saleSales["1"], 1, sTax1);
   // 控除対象仕入税額（原則課税）：課税仕入（税込）から国税分だけを割り戻す
-  var pTax = Math.floor(purch["10"] * 7.8 / 110) + Math.floor(purch["8"] * 6.24 / 108);
+  var pTax = Math.floor(purch["10"] * 7.8 / 110) + Math.floor(purch["8"] * 6.24 / 108) + Math.floor(purch["1"] * 0.78 / 101);
   var mode = taxMode_();
   var credit = 0;
   if (mode === "general") credit = pTax;
   else if (mode === "simple") {
     var srCalc = simpleRateCalc_(yd);
-    credit = saleAdd ? Math.floor(sTaxNormal * srCalc.rate) + Math.floor(sTaxSale * 6 / 10) : Math.floor(sTax * srCalc.rate);
+    // 飲食料品（1%対象）分は売上税額と同額を控除し、その他の通常売上分にみなし仕入率を乗じる（Q&A問3-6）。
+    // 75%ルールの判定・計算は飲食料品の譲渡を除いて行う（Q&A問3-7）ため、事業区分の割合は飲食料品を除いた課税売上で入力する
+    credit = sTaxFood + Math.floor((sTaxNormal - sTaxFood) * srCalc.rate) + (saleAdd ? Math.floor(sTaxSale * 6 / 10) : 0);
   }
-  else if (mode === "niwari") credit = Math.floor(sTax * 8 / 10);
+  else if (mode === "niwari") credit = sTaxFood + Math.floor((sTax - sTaxFood) * 8 / 10);
   var creditSale = (mode === "simple" && saleAdd) ? Math.floor(sTaxSale * 6 / 10) : 0;
   var payRaw = sTax - credit;
   var payNational, payLocal, payTotal;
@@ -2754,7 +2760,7 @@ function taxAgg_() {
     payLocal = -Math.floor(Math.abs(payRaw) * 22 / 78);
     payTotal = payNational + payLocal;
   }
-  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, simpleHow: (mode === "simple" ? simpleRateCalc_(yd).how : ""), payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd, saleSales: saleSales, sTaxSale: sTaxSale, creditSale: creditSale };
+  return { sales: sales, purch: purch, sTax: sTax, pTax: pTax, credit: credit, simpleHow: (mode === "simple" ? simpleRateCalc_(yd).how : ""), payNational: payNational, payLocal: payLocal, payTotal: payTotal, standard: standard, std10: std10, std8: std8, saleAdd: saleAdd, saleSales: saleSales, sTaxSale: sTaxSale, creditSale: creditSale, std1: std1, sTax1: sTax1, sTaxFood: sTaxFood };
 }
 function renderTax() {
   var card = $("taxCard");
@@ -2768,17 +2774,20 @@ function renderTax() {
   var h = "";
   h += row("課税売上（10%・税込）", ta.sales["10"]);
   h += row("課税売上（8%・税込）", ta.sales["8"]);
+  if (ta.sales["1"] > 0) h += row("課税売上（1%・飲食料品の特例税率・税込）", ta.sales["1"]);
   h += row("課税標準額（税抜・千円未満切捨て）", ta.standard);
-  h += row("消費税額（国税分・7.8%／軽減は6.24%）", ta.sTax);
+  h += row("消費税額（国税分・7.8%／軽減は6.24%／飲食料品特例は0.78%）", ta.sTax);
   var refSfx = mode === "general" ? "" : "（参考）";
   h += row("課税仕入（10%・税込）" + refSfx, ta.purch["10"]);
   h += row("課税仕入（8%・税込）" + refSfx, ta.purch["8"]);
+  if (ta.purch["1"] > 0) h += row("課税仕入（1%・飲食料品の特例税率・税込）" + refSfx, ta.purch["1"]);
   h += row("控除対象仕入税額（国税分）" + (mode === "general" ? "" : "（参考：この方式では控除税額の計算に使いません）"), ta.pTax);
   h += '<tr><td>計算方式</td><td class="num">' + modeName + "</td></tr>";
   h += row("控除税額", ta.credit);
   if (mode === "simple" && ta.saleAdd) {
     if (ta.saleSales["10"] > 0) h += row("　うち固定資産の売却分（10%・税込）", ta.saleSales["10"]);
     if (ta.saleSales["8"] > 0) h += row("　うち固定資産の売却分（8%・税込）", ta.saleSales["8"]);
+    if (ta.saleSales["1"] > 0) h += row("　うち固定資産の売却分（1%・税込）", ta.saleSales["1"]);
     h += row("　売却分に係る消費税額（国税分）", ta.sTaxSale);
     h += row("　売却分の控除税額（第四種事業・みなし仕入率60%）", ta.creditSale);
   }
@@ -2793,7 +2802,8 @@ function renderTax() {
   }
   if (mode === "niwari" && parseInt(store.currentYear, 10) >= 2027) h += '<tr><td colspan="2" class="note">2割特例は、令和8年9月30日を含む課税期間までが対象です。この事業年度の計算には使えない可能性があります。</td></tr>';
   if (mode === "niwari" && parseInt(store.currentYear, 10) >= 2027 && parseInt(store.fiscalMonth || 12, 10) !== 12) h += '<tr><td colspan="2" class="note">2割特例の対象は「令和8年9月30日を含む課税期間」までです。決算月が12月以外の法人では、暦年の帳簿と課税期間（事業年度）がずれるため、この警告は目安です。2027年の欄でも、事業年度のはじめの数か月分は対象期間に含まれる場合があります。</td></tr>';
-  if (mode === "simple" && ta.saleAdd) h += '<tr><td colspan="2" class="note">簡易課税の計算では、事業用資産の売却分を通常の売上と分離し、第四種事業（みなし仕入率60%）で計算しています。売却分に係る消費税額は、税率区分（10%／8%）ごとに、消費税額を税抜換算した課税売上の金額比で按分したものです（按分の端数は通常分に寄せています）。課税標準額の千円未満切捨ては、売却分と通常分を合わせた税率区分ごとの合計に対して行っています。</td></tr>';
+  if (ta.sales["1"] > 0 || ta.purch["1"] > 0) h += '<tr><td colspan="2" class="note">飲食料品の特例税率1%（2027年4月1日〜2029年3月31日の飲食料品の譲渡・引取り。国0.78%＋地方0.22%。新聞の定期購読は対象外で8%のまま）を反映しています。' + (mode === "simple" ? "簡易課税では、飲食料品（1%対象）の売上税額と同額を仕入税額に計上し、その他の売上税額にみなし仕入率を乗じた額との合計を控除しています。事業区分の割合は、飲食料品の譲渡を除いた課税売上の割合で入力してください。" : (mode === "niwari" || mode === "sanwari") ? "この特例では、飲食料品（1%対象）の売上税額と同額を仕入税額に計上し、その他の売上税額に特例の割合を乗じた額との合計を控除しています。" : "") + 'この制度は2026年12月時点で法案が国会審議中のため、成立後の内容と異なる場合は計算が変わることがあります。</td></tr>';
+  if (mode === "simple" && ta.saleAdd) h += '<tr><td colspan="2" class="note">簡易課税の計算では、事業用資産の売却分を通常の売上と分離し、第四種事業（みなし仕入率60%）で計算しています。売却分に係る消費税額は、税率区分（10%／8%／1%）ごとに、消費税額を税抜換算した課税売上の金額比で按分したものです（按分の端数は通常分に寄せています）。課税標準額の千円未満切捨ては、売却分と通常分を合わせた税率区分ごとの合計に対して行っています。</td></tr>';
   $("taxBody").innerHTML = h;
 }
 
@@ -3562,8 +3572,9 @@ function guideRows() {
   if (taxMode_() !== "exempt") {
     var ta = taxAgg_();
     rows.push(["課税標準額", ta.standard, "消費税申告書 第一表『課税標準額』欄へ（税率区分ごとに千円未満切り捨て済み）"]);
-    rows.push(["消費税額（国税分）", ta.sTax, "消費税申告書 第一表『消費税額』欄へ（課税標準額×7.8%・軽減税率分は×6.24%で計算した国税分）"]);
+    rows.push(["消費税額（国税分）", ta.sTax, "消費税申告書 第一表『消費税額』欄へ（課税標準額×7.8%・軽減税率分は×6.24%・飲食料品の特例税率1%分は×0.78%で計算した国税分）"]);
     rows.push(["控除税額", ta.credit, "消費税申告書 第一表の控除税額の欄へ（計算方式により求めた額）"]);
+    if (ta.sTaxFood > 0 && (taxMode_() === "simple" || taxMode_() === "niwari" || taxMode_() === "sanwari")) rows.push(["うち飲食料品（1%対象）の売上税額と同額の控除分（国税分）", ta.sTaxFood, "飲食料品の特例税率に伴う簡易課税等の計算特例による分です。上の控除税額に含まれています"]);
     if (taxMode_() === "simple" && ta.saleAdd) rows.push(["うち固定資産売却分の控除税額（第四種事業・みなし仕入率60%）", ta.creditSale, "簡易課税では事業用資産の売却は第四種事業として計算します。この金額は上の控除税額に含まれています"]);
     if (ta.payNational >= 0) {
       rows.push(["差引税額（消費税・国税）", ta.payNational, "消費税申告書 第一表『差引税額』欄へ"]);
