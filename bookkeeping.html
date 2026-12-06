@@ -1014,7 +1014,7 @@ gtag('config', 'G-QQ4435VBMK');
         <button class="btn ghost" data-exp="ledger">総勘定元帳</button>
         <button class="btn ghost" data-exp="log">変更履歴</button>
       </div>
-      <p class="note">帳簿の保存について：このツールは、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」の機能を備えています。仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます。実際に要件を満たすかどうかは、期首からの継続した利用や届出など、運用の状況にもよります。</p>
+      <p class="note">帳簿の保存について：このツールには、優良な電子帳簿の要件とされる「訂正・削除・追加の履歴が残ること」「帳簿どうしの関連性」「日付・金額・取引先による検索」に対応する機能があります（仕訳番号で、仕訳帳と総勘定元帳を相互にたどれます）。ただし、電子帳簿保存法の要件を満たすかどうかは、期首からの継続した利用、届出、保存の運用など、利用者側の状況によって決まります。このツールを使うだけで要件を満たすことを保証するものではありません。</p>
     </div>
 
     <div class="card">
@@ -1561,7 +1561,7 @@ function renderTypeNote() {
   } else if (t === "blue65" || t === "blue55") {
     msg = "65万円控除と55万円控除は、帳簿の作りは同じです。違いは提出方法だけで、65万円控除はe-Taxでの申告か電子帳簿保存が条件になります。このタイプでは損益計算書と貸借対照表の両方を集計します。";
   } else if (t === "blue10") {
-    msg = "10万円控除は簡易な帳簿で申告するタイプです。収支内訳書の形（損益のみ）で集計します。";
+    msg = "10万円控除は簡易な帳簿で申告するタイプです。青色申告決算書の損益計算書のみ（貸借対照表なし）の形で集計します。収支内訳書は白色申告用の書類です。";
   } else {
     msg = "白色申告は収支内訳書の形（損益のみ）で集計します。";
   }
@@ -2810,7 +2810,7 @@ function regenAssets() {
     var treat = effTreat_(a);
     var dispYear = a.disposed ? parseInt(a.disposed.date.slice(0, 4), 10) : null;
     if (treat === "small") {
-      if (acqYear === year && !a.disposed) {
+      if (acqYear === year) {
         var s0 = depSchedule(a)[0];
         if (s0) {
           if (s0.biz > 0) genEntry_(yd, { id: uid(), seq: yd.seq++, date: a.acqDate, kind: "expense", account: "減価償却費", amount: s0.biz, method: a.payment, memo: a.name + "（少額特例で即時償却）", source: "asset", assetId: a.id });
@@ -2852,6 +2852,8 @@ function parseCSV(text, delim) {
 }
 function csvCell(v) {
   var s = String(v == null ? "" : v);
+  // CSVインジェクション対策：表計算ソフトで数式として解釈される先頭文字を無効化する
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
   return s;
 }
@@ -3061,20 +3063,21 @@ function guideRows() {
     var accumG = faTG.accum;
     if (accumG) rows.push(["減価償却累計額", accumG, "決算書4ページ目（貸借対照表）で、固定資産の金額から差し引く額です"]);
   } else {
-    rows.push(["売上（収入）金額", gPl("売上高"), "収支内訳書 収入金額の『売上（収入）金額』欄へ"]);
-    if (gPl("家事消費等")) rows.push(["家事消費等", gPl("家事消費等"), "収支内訳書 収入金額の『家事消費等』欄へ"]);
-    if (otherIncome()) rows.push(["その他の収入", otherIncome(), "収支内訳書 収入金額の『その他の収入』欄へ"]);
+    var formName = Y().type === "blue10" ? "青色申告決算書" : "収支内訳書";
+    rows.push(["売上（収入）金額", gPl("売上高"), formName + " 収入金額の『売上（収入）金額』欄へ"]);
+    if (gPl("家事消費等")) rows.push(["家事消費等", gPl("家事消費等"), formName + " 収入金額の『家事消費等』欄へ"]);
+    if (otherIncome()) rows.push(["その他の収入", otherIncome(), formName + " 収入金額の『その他の収入』欄へ"]);
     var ciW = cogsInfo_(ag);
     if (ciW.has) {
-      rows.push(["期首棚卸高", ciW.openInv, "収支内訳書 売上原価の『期首棚卸高』欄へ"]);
-      rows.push(["仕入金額", ciW.purchases, "収支内訳書 売上原価の『仕入金額』欄へ"]);
-      rows.push(["期末棚卸高", ciW.closeInv, "収支内訳書 売上原価の『期末棚卸高』欄へ"]);
-      rows.push(["売上原価（差引原価）", ciW.cogs, "収支内訳書『差引原価』欄へ（期首棚卸高＋仕入金額−期末棚卸高）"]);
+      rows.push(["期首棚卸高", ciW.openInv, formName + " 売上原価の『期首棚卸高』欄へ"]);
+      rows.push(["仕入金額", ciW.purchases, formName + " 売上原価の『仕入金額』欄へ"]);
+      rows.push(["期末棚卸高", ciW.closeInv, formName + " 売上原価の『期末棚卸高』欄へ"]);
+      rows.push(["売上原価（差引原価）", ciW.cogs, formName + "『差引原価』欄へ（期首棚卸高＋仕入金額−期末棚卸高）"]);
     }
     var expOrderWhite = ["租税公課", "水道光熱費", "旅費交通費", "通信費", "広告宣伝費", "接待交際費", "損害保険料", "修繕費", "消耗品費", "減価償却費", "福利厚生費", "給料賃金", "外注工賃", "利子割引料", "地代家賃", "貸倒金", "貸倒引当金繰入", "荷造運賃", "雑費", "支払手数料", "新聞図書費", "会議費"];
-    expOrderWhite.forEach(function (n) { if (gPl(n)) rows.push([n, gPl(n), "収支内訳書 経費の『" + n + "』欄へ"]); });
-    rows.push(["経費計", ag.expenses - ciW.cogs, "収支内訳書『経費計』欄へ" + (ciW.has ? "（売上原価は含みません）" : "")]);
-    rows.push(["所得金額", ag.profit, "収支内訳書『所得金額』欄へ"]);
+    expOrderWhite.forEach(function (n) { if (gPl(n)) rows.push([n, gPl(n), formName + " 経費の『" + n + "』欄へ"]); });
+    rows.push(["経費計", ag.expenses - ciW.cogs, formName + "『経費計』欄へ" + (ciW.has ? "（売上原価は含みません）" : "")]);
+    rows.push(["所得金額", ag.profit, formName + "『所得金額』欄へ"]);
   }
   Object.keys(DED_LABELS).forEach(function (k) {
     if (ag.ded[k] <= 0) return;
@@ -3117,7 +3120,7 @@ function guideRows() {
     depSchedule(a).forEach(function (s) { if (s.year === cyGuide) cur = s; });
     if (!cur) return;
     var etG = effTreat_(a);
-    var dest = (isDouble() ? "決算書3ページ目" : "収支内訳書2ページ目") + "『減価償却費の計算』欄へ：取得年月 " + a.acqDate.slice(0, 4) + "年" + parseInt(a.acqDate.slice(5, 7), 10) + "月／取得価額 " + a.price.toLocaleString("ja-JP") + "円／" +
+    var dest = (isDouble() ? "決算書3ページ目" : Y().type === "blue10" ? "青色申告決算書2ページ目" : "収支内訳書2ページ目") + "『減価償却費の計算』欄へ：取得年月 " + a.acqDate.slice(0, 4) + "年" + parseInt(a.acqDate.slice(5, 7), 10) + "月／取得価額 " + a.price.toLocaleString("ja-JP") + "円／" +
       (etG === "lump" ? "一括償却（3年均等）" : etG === "small" ? "少額減価償却資産の特例（即時償却）" : "耐用年数 " + a.years + "年・" + (a.method === "teiritsu" ? "定率法" : "定額法") + "・" + (cur.revised ? "改定償却率 " : "償却率 ") + (cur.rate != null ? cur.rate : depRate(a.years)).toFixed(3)) +
       "／本年分の償却費 " + cur.dep.toLocaleString("ja-JP") + "円／必要経費算入額 " + cur.biz.toLocaleString("ja-JP") + "円／未償却残高 " + cur.balance.toLocaleString("ja-JP") + "円";
     rows.push([a.name + "（減価償却費の計算）", cur.biz, dest]);
