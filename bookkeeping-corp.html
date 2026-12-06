@@ -98,6 +98,18 @@ footer{margin:26px 0 40px}
 footer .card{font-size:12.5px;color:var(--mut)}
 .credit{text-align:center;color:var(--mut);font-size:12px;margin:10px 0 30px}
 .hidden{display:none}
+.grouphead{margin:22px 0 2px;font-size:15px;font-weight:800;color:var(--navy);border-bottom:2px solid var(--amber);padding-bottom:4px}
+.grouphead .note{font-weight:400}
+.bd-transfer{background:#e0f2f1;color:#065f56;border:1px solid #7fc8bc}
+.bd-closing{background:#f3e8fd;color:#5b21b6;border:1px solid #c4b5fd}
+.bd-return{background:#fde8e8;color:#9b2226;border:1px solid #f0b4b4}
+.bd-loan{background:#fff3d6;color:#7a5200;border:1px solid #e8c96a}
+.lockbar{border:2px solid #c0392b;background:#fdf0ef;border-radius:8px;padding:10px 14px;margin:12px 0;font-weight:700}
+.wiz-overlay{position:fixed;inset:0;background:rgba(10,25,40,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.wiz-box{background:var(--card,#fff);border-radius:12px;max-width:640px;width:100%;padding:20px 22px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.wiz-box h2{margin:0 0 10px;font-size:18px;color:var(--navy)}
+.wiz-steps{font-size:12.5px;color:var(--mut);margin-bottom:10px}
+.wiz-box label.radio{display:block;margin:6px 0}
 select.inline{width:auto}
 
 .sitebar{background:var(--navy2);border-bottom:2px solid var(--amber)}
@@ -233,6 +245,8 @@ gtag('config', 'G-QQ4435VBMK');
     <div class="sumcard white"><div class="lab">支出の合計</div><div class="val" id="sumExpense">¥0</div></div>
     <div class="sumcard"><div class="lab">差引（今の収支）</div><div class="val" id="sumBalance">¥0</div></div>
   </div>
+  <p class="note">上の合計は集計タブの損益計算書と同じ計算です。振替（資金の移動）・借入・返済の元本は収入・支出に含めません。</p>
+  <div id="lockBar" class="lockbar" style="display:none"></div>
 
   <div class="tabs" id="tabBar">
     <button data-tab="input" class="on">入力</button>
@@ -243,13 +257,16 @@ gtag('config', 'G-QQ4435VBMK');
   </div>
 
   <div class="tabpage on" id="tab-input">
+    <div class="grouphead">日常の記帳 <span class="note">（日々の収入・支出・資金の移動）</span></div>
     <div class="topgrid">
       <div class="card fold" data-fold="income">
         <h2>収入の窓</h2>
+        <p class="note">日付は「入金した日」ではなく「売上が確定した日（請求した日）」で入れてください（発生主義）。まだ入金されていない売上は、受け取り方法で「掛け（あとで入金）」を選び、入金されたら項目の「売掛金の回収」で記録します。年末に請求して翌年に入金される売上も、請求した年の収入です。</p>
         <label class="flabel" for="inDate">日付</label>
         <input type="date" id="inDate">
         <label class="flabel" for="inAccount">項目</label>
         <select id="inAccount"></select>
+        <p class="note" id="inAccountDesc"></p>
         <div class="frow">
           <div>
             <label class="flabel" for="inAmount">金額（円）</label>
@@ -266,6 +283,7 @@ gtag('config', 'G-QQ4435VBMK');
         </div>
         <label class="flabel" for="inWh">源泉徴収額（円・任意）</label>
         <input type="text" inputmode="numeric" id="inWh" min="0" step="1" placeholder="例：10210">
+        <p class="note" id="inNetInfo"></p>
         <p class="note">請求した金額から所得税を天引きされて入金されたときは、天引きされた金額を入れてください。売上は総額のまま記録され、天引き分は「税金の前払い」として分けて記録します。源泉徴収がない収入では空欄のままで大丈夫です。</p>
         <div class="taxField">
           <label class="flabel" for="inTax">消費税の区分</label>
@@ -279,10 +297,12 @@ gtag('config', 'G-QQ4435VBMK');
 
       <div class="card fold" data-fold="expense">
         <h2>支出の窓</h2>
+        <p class="note">日付は「支払った日」ではなく「費用が発生した日（請求を受けた日・使った日）」で入れてください（発生主義）。まだ支払っていない費用は、支払い方法で「クレジット」か「掛け（あとで支払い）」を選び、実際に払ったら項目の「未払金の支払い」で記録します（クレジットカードの引き落としを二重に経費にしないためです）。</p>
         <label class="flabel" for="exDate">日付</label>
         <input type="date" id="exDate">
         <label class="flabel" for="exAccount">項目</label>
         <select id="exAccount"></select>
+        <p class="note" id="exAccountDesc"></p>
         <div class="frow">
           <div>
             <label class="flabel" for="exAmount">金額（円）</label>
@@ -300,6 +320,7 @@ gtag('config', 'G-QQ4435VBMK');
         </div>
         <label class="flabel" for="exWh">源泉徴収額（円・任意）</label>
         <input type="text" inputmode="numeric" id="exWh" min="0" step="1" placeholder="例：10210">
+        <p class="note" id="exNetInfo"></p>
         <p class="note">外注費など、源泉徴収が必要な報酬・料金を支払ったときに、天引きした所得税額を入れてください。金額は総額のまま記録され、天引き分は「預り金」として分けて記録します。税務署へ納付したら、項目で「預り金」を選んで支出として記録すると、預り金の残高が減ります。</p>
         <label class="flabel" for="exPayee">支払先（任意）</label>
         <input type="text" id="exPayee" placeholder="例：山田太郎">
@@ -316,6 +337,104 @@ gtag('config', 'G-QQ4435VBMK');
       </div>
     </div>
 
+    <div class="topgrid">
+      <div class="card fold" data-fold="transfer">
+        <h2>振替の窓（資金の移動）</h2>
+        <p class="note">銀行から現金を下ろす、売上金を銀行に入れる、クレジットカードの引き落としなど、お金が場所を移るだけの動きを記録します。収入・支出にはならず、損益には影響しません。</p>
+        <label class="flabel" for="trDate">日付</label>
+        <input type="date" id="trDate">
+        <div class="frow">
+          <div>
+            <label class="flabel" for="trFrom">移動元（減る方）</label>
+            <select id="trFrom"></select>
+          </div>
+          <div>
+            <label class="flabel" for="trTo">移動先（増える方）</label>
+            <select id="trTo"></select>
+          </div>
+        </div>
+        <label class="flabel" for="trAmount">金額（円）</label>
+        <input type="text" inputmode="numeric" id="trAmount" min="0" step="1" placeholder="例：100000">
+        <label class="flabel" for="trMemo">摘要</label>
+        <input type="text" id="trMemo" placeholder="例：銀行から現金へ">
+        <button class="btn" id="trAdd">振替を追加</button>
+      </div>
+
+      <div class="card fold" data-fold="return">
+        <h2>返品・値引きの窓</h2>
+        <p class="note">売った商品が返ってきた（売上戻り）、値引きした（売上値引き）、仕入れた商品を返した（仕入戻し）、仕入れの値引きを受けた（仕入値引き）ときに使います。売上や仕入れを直接減らす形で記録します。</p>
+        <label class="flabel" for="rtKind">種類</label>
+        <select id="rtKind">
+          <option value="salesReturn">売上戻り（返品を受けた）</option>
+          <option value="salesDiscount">売上値引き（値引きした）</option>
+          <option value="purchaseReturn">仕入戻し（返品した）</option>
+          <option value="purchaseDiscount">仕入値引き（値引きを受けた）</option>
+        </select>
+        <label class="flabel" for="rtDate">日付</label>
+        <input type="date" id="rtDate">
+        <div class="frow">
+          <div>
+            <label class="flabel" for="rtAmount">金額（円）</label>
+            <input type="text" inputmode="numeric" id="rtAmount" min="0" step="1" placeholder="例：11000">
+          </div>
+          <div>
+            <label class="flabel" for="rtMethod">お金の動き</label>
+            <select id="rtMethod">
+              <option value="bank">銀行で返金・返金を受けた</option>
+              <option value="cash">現金で返金・返金を受けた</option>
+              <option value="kake">掛けの取消（売掛金・買掛金と相殺）</option>
+            </select>
+          </div>
+        </div>
+        <div class="taxField">
+          <label class="flabel" for="rtTax">消費税の区分</label>
+          <select id="rtTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+        </div>
+        <label class="flabel" for="rtMemo">摘要</label>
+        <input type="text" id="rtMemo" placeholder="例：○○商店 返品">
+        <button class="btn" id="rtAdd">返品・値引きを追加</button>
+      </div>
+    </div>
+
+    <div class="card fold" data-fold="borrow">
+      <h2>借入・返済の窓</h2>
+      <p class="note">銀行などからお金を借りたときと、返したときに使います。借りたお金は収入ではなく、返済の元本も経費にはなりません（利息だけが経費です）。返済のときは、元本と利息を分けて入れてください。</p>
+      <p class="note" id="bwBalance"></p>
+      <div class="frow">
+        <div>
+          <label class="flabel" for="bwKind">種類</label>
+          <select id="bwKind">
+            <option value="borrow">借入（お金を借りた）</option>
+            <option value="repay">返済（お金を返した）</option>
+          </select>
+        </div>
+        <div>
+          <label class="flabel" for="bwDate">日付</label>
+          <input type="date" id="bwDate">
+        </div>
+      </div>
+      <div class="frow3">
+        <div>
+          <label class="flabel" for="bwAmount">元本の金額（円）</label>
+          <input type="text" inputmode="numeric" id="bwAmount" min="0" step="1" placeholder="例：1000000">
+        </div>
+        <div>
+          <label class="flabel" for="bwInterest">利息（円・返済のときだけ）</label>
+          <input type="text" inputmode="numeric" id="bwInterest" min="0" step="1" placeholder="例：3000">
+        </div>
+        <div>
+          <label class="flabel" for="bwMethod">受け取り・支払い方法</label>
+          <select id="bwMethod">
+            <option value="bank">銀行</option>
+            <option value="cash">現金</option>
+          </select>
+        </div>
+      </div>
+      <label class="flabel" for="bwMemo">摘要</label>
+      <input type="text" id="bwMemo" placeholder="例：○○銀行 事業資金">
+      <button class="btn" id="bwAdd">借入・返済を追加</button>
+    </div>
+
     <div class="card fold" data-fold="fixed">
       <h2>固定費の窓</h2>
       <p class="note">家賃や定額の通信費など、毎月決まって出ていくものを1回登録すると、対象の年の毎月に支出の下書きが自動で立ちます。</p>
@@ -323,6 +442,7 @@ gtag('config', 'G-QQ4435VBMK');
         <div>
           <label class="flabel" for="fxAccount">項目</label>
           <select id="fxAccount"></select>
+          <p class="note" id="fxAccountDesc"></p>
         </div>
         <div>
           <label class="flabel" for="fxAmount">金額（円）</label>
@@ -367,6 +487,7 @@ gtag('config', 'G-QQ4435VBMK');
           <select id="fxTo"></select>
         </div>
       </div>
+      <p class="note">引き落とし日に29〜31日を指定した場合、その日に存在しない月（2月など）は、その月の末日に自動で調整して下書きを作ります。</p>
       <p class="note">開始月と終了月を指定すると、その期間の月だけ下書きが作られます（例：4月から始まる契約は開始月を4月に）。</p>
       <button class="btn" id="fxAdd">固定費を登録</button>
       <div class="tblwrap">
@@ -419,9 +540,11 @@ gtag('config', 'G-QQ4435VBMK');
       </details>
     </div>
 
+    <div class="grouphead">決算・申告の準備 <span class="note">（年に一度の作業）</span></div>
     <div class="card fold" data-fold="asset">
       <h2>固定資産の窓（減価償却）</h2>
       <p class="note">パソコンや車、撮影機材など10万円以上の買い物は、買った年に全部を経費にはできず、何年かに分けて経費にします（減価償却）。ここで登録すると、買った記録と毎年の償却が自動で帳簿に入ります。<strong>固定資産として登録した買い物は、支出の窓から二重に入力しないでください。</strong></p>
+      <p class="note">青色申告（承認あり）の場合、取得価額が上限（2026年3月31日までの取得は30万円未満、2026年4月1日以後の取得は40万円未満）の資産は「少額減価償却資産の特例」で、買った事業年度に全額を経費にできる場合があります。該当する買い物も、支出の窓で消耗品費として入れるのではなく、この窓で登録して「少額特例」を選んでください。決算書の減価償却費の計算への転記まで自動で用意されます。</p>
       <div class="frow">
         <div>
           <label class="flabel" for="asName">資産の名前</label>
@@ -515,7 +638,7 @@ gtag('config', 'G-QQ4435VBMK');
         </div>
         <div>
           <label class="flabel" for="dpMethod">売却代金の受け取り方法（売却のときだけ）</label>
-          <select id="dpMethod"><option value="bank">銀行</option><option value="cash">現金</option></select>
+          <select id="dpMethod"><option value="bank">銀行</option><option value="cash">現金</option><option value="owner">役員貸付金（役員が受け取る）</option></select>
         </div>
         <div>
           <label class="flabel" for="dpTax">売却時の消費税区分（売却のときだけ）</label>
@@ -524,6 +647,62 @@ gtag('config', 'G-QQ4435VBMK');
       </div>
       <p class="note">売却の消費税区分は、購入時の区分とは別に判定してください。たとえば土地の売却は非課税ですし、購入時に課税仕入れにならなかった事業用資産でも、売却が課税売上になることがあります。</p>
       <button class="btn" id="dpAdd">処分を登録</button>
+    </div>
+    <div class="card fold" data-fold="closing">
+      <h2>棚卸・決算整理の窓</h2>
+      <h3>期末の棚卸（在庫の確認）</h3>
+      <p class="note">商品を仕入れて売る事業では、年末に残っている在庫（棚卸資産。未使用の消耗品などの貯蔵品も含みます）の金額を入れてください。売上原価が「期首の在庫＋今年の仕入れ−年末の在庫」で計算されます。仕入れは支出の窓で項目「仕入高（商品の仕入れ）」として記録してください。在庫がない事業では空欄のままで構いません。</p>
+      <div class="frow">
+        <div>
+          <label class="flabel" for="invClose">年末の在庫の金額（円）</label>
+          <input type="text" inputmode="numeric" id="invClose" min="0" step="1" placeholder="例：150000">
+        </div>
+        <div>
+          <button class="btn" id="invSave">棚卸を登録</button>
+        </div>
+      </div>
+      <p class="note" id="invInfo"></p>
+      <h3>決算整理（年末の調整）</h3>
+      <p class="note">年の終わりに、収入・費用のずれを調整する記録です。種類を選ぶと、帳簿への記録は自動で作られます。翌年に回収・支払い・受取が起きたら、その動きは振替の窓や収入・支出の窓で通常どおり記録してください（前受・前払の繰り延べ分は、翌年の収入・費用として改めて記録します）。</p>
+      <div class="frow">
+        <div>
+          <label class="flabel" for="clKind">調整の種類</label>
+          <select id="clKind">
+            <option value="accruedRev">未収収益（売上は確定したが未入金）</option>
+            <option value="deferredRev">前受収益（入金済みだが翌年の売上）</option>
+            <option value="accruedExp">未払費用（費用は発生したが未払い）</option>
+            <option value="prepaidExp">前払費用（支払済みだが翌年の費用）</option>
+            <option value="allowance">貸倒引当金（回収できない見込みへの備え）</option>
+            <option value="cashShort">現金過不足（不足していた）</option>
+            <option value="cashOver">現金過不足（余っていた）</option>
+            <option value="ownerOffset">事業主勘定の相殺（事業主貸と事業主借を相殺）</option>
+          </select>
+        </div>
+        <div>
+          <label class="flabel" for="clDate">日付</label>
+          <input type="date" id="clDate">
+        </div>
+      </div>
+      <div class="frow3">
+        <div>
+          <label class="flabel" for="clAmount">金額（円）</label>
+          <input type="text" inputmode="numeric" id="clAmount" min="0" step="1" placeholder="例：50000">
+        </div>
+        <div>
+          <label class="flabel" for="clAccount">相手の項目</label>
+          <select id="clAccount"></select>
+        </div>
+        <div>
+          <div class="taxField">
+            <label class="flabel" for="clTax">消費税の区分</label>
+            <select id="clTax"><option value="10">課税 10%</option><option value="8">課税 8%（軽減税率）</option><option value="out">対象外・非課税</option></select>
+          </div>
+        </div>
+      </div>
+      <label class="flabel" for="clMemo">摘要</label>
+      <input type="text" id="clMemo" placeholder="例：12月分売上 未収">
+      <button class="btn" id="clAdd">決算整理を追加</button>
+      <div id="clList"></div>
     </div>
     <div class="card fold" data-fold="slip">
       <h2>支払調書の窓</h2>
@@ -711,7 +890,7 @@ gtag('config', 'G-QQ4435VBMK');
           <tbody id="taxBody"></tbody>
         </table>
       </div>
-      <p class="note">税込み金額から割り出す「割戻し計算」です。売上返還・値引き・貸倒れの調整、輸出免税などには対応していません。詳細入力（手仕訳）の分は集計に含まれません。</p>
+      <p class="note">税込み金額から割り出す「割戻し計算」です。返品・値引きの窓で記録した売上返還・値引きは反映されます。貸倒れの調整、輸出免税などには対応していません。詳細入力（手仕訳）の分は集計に含まれません。</p>
       </div>
       <h3>支払調書のための支払先別集計</h3>
       <div class="tblwrap">
@@ -785,7 +964,7 @@ gtag('config', 'G-QQ4435VBMK');
       <p class="note">票の登録・固定資産の台帳・固定費・支払先の情報を含む、全部の年・全部のデータを1つのファイルに書き出します。このファイル1つで、ツールの状態をそのまま復元できます。端末を変えるときや、大事な区切りでは必ず書き出してください。このファイルは、このページのツールが読み込むためのデータです。継続して記録したい場合は、中身を編集せずにそのまま保管してください。</p>
       <button class="btn btn-navy" id="exportJson">ツール用バックアップを書き出す</button>
       <h3>ツール用バックアップを読み込む（復元）</h3>
-      <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。完全バックアップ（ZIP）から復元する場合は、先にZIPファイルを解凍（展開）して、中に入っている「帳簿ツール用バックアップ」のJSONファイルを取り出し、そのJSONファイルをここで選んでください（ZIPファイルのままでは読み込めません）。</p>
+      <p class="note">読み込むと、今のデータはバックアップの内容で上書きされます。完全バックアップ（ZIP）から復元する場合は、先にZIPファイルを解凍（展開）して、中に入っている「帳簿ツール用バックアップ」のJSONファイルを取り出し、そのJSONファイルをここで選んでください（ZIPファイルのままでは読み込めません）。復元すると今のデータは上書きされて消えます。復元の前に、上の「ツール用バックアップを書き出す」で現在のデータを保管しておくことをおすすめします。</p>
       <input type="file" id="restoreJsonFile" accept=".json,application/json">
       <h3>完全バックアップ（フルセットZIP）</h3>
       <p class="note">仕訳帳・総勘定元帳・変更履歴・決算書・転記ガイド・支払先別集計の6つのCSV（給与や源泉徴収の記録がある年は、給与支払報告書・所得税徴収高計算書・法定調書合計表も加わります）と、ツール用バックアップ（JSON）を、ZIPファイルにまとめた「完全バックアップ」です。ボタン1つで書き出します。読む・見せる・提出の準備用に加えて、復元用のデータも全部入っています。転記ガイドは、スプレッドシートで開いて見ながら、申告書の画面へ上から順に転記するためのものです。文言確認日：2026-11-16（2026年分の作成コーナー公開後に合わせ直し予定）。</p>
@@ -916,6 +1095,40 @@ gtag('config', 'G-QQ4435VBMK');
           <input type="text" inputmode="numeric" id="opOwnerC" min="0" step="1">
         </div>
       </div>
+      <div class="frow3">
+        <div>
+          <label class="flabel" for="opInv">棚卸資産（期首の在庫）</label>
+          <input type="text" inputmode="numeric" id="opInv" min="0" step="1">
+        </div>
+        <div>
+          <label class="flabel" for="opLoan">借入金</label>
+          <input type="text" inputmode="numeric" id="opLoan" min="0" step="1">
+        </div>
+        <div>
+          <label class="flabel" for="opRecv">未収金</label>
+          <input type="text" inputmode="numeric" id="opRecv" min="0" step="1">
+        </div>
+      </div>
+      <div class="frow3">
+        <div>
+          <label class="flabel" for="opPrepaid">前払費用</label>
+          <input type="text" inputmode="numeric" id="opPrepaid" min="0" step="1">
+        </div>
+        <div>
+          <label class="flabel" for="opAdv">前受金</label>
+          <input type="text" inputmode="numeric" id="opAdv" min="0" step="1">
+        </div>
+        <div>
+          <label class="flabel" for="opAccExp">未払費用</label>
+          <input type="text" inputmode="numeric" id="opAccExp" min="0" step="1">
+        </div>
+      </div>
+      <div class="frow3">
+        <div>
+          <label class="flabel" for="opAllowance">貸倒引当金</label>
+          <input type="text" inputmode="numeric" id="opAllowance" min="0" step="1">
+        </div>
+      </div>
       <div class="row">
         <button class="btn" id="opSave">期首残高を保存</button>
         <button class="btn" id="carryBtn">前年の期末残高を繰り越す</button>
@@ -953,11 +1166,22 @@ gtag('config', 'G-QQ4435VBMK');
       <button class="btn" id="taxSave">消費税の設定を保存</button>
     </div>
     <div class="card">
+      <h2>年度のロック</h2>
+      <p class="note">申告が終わった年をロックすると、その年の入力・削除・設定変更ができなくなります。誤って書き換える事故を防ぐための機能です。ロックはいつでも解除できます。</p>
+      <p class="note" id="lockInfo"></p>
+      <div class="row">
+        <button class="btn" id="lockBtn">この年をロックする</button>
+        <button class="btn btn-ghost" id="wizOpenBtn">はじめの設定（ウィザード）を開く</button>
+      </div>
+    </div>
+    <div class="card">
       <h2>データについて</h2>
       <p class="note">データはこの端末のブラウザの中だけに保存され、サーバーへ送信されることはありません。ただし、Safariでは長期間開いていないサイトの保存データが自動で消えることがあります。大事な区切りでは完全バックアップ（ZIP）を書き出して、ご自身のファイルとして保管してください。</p>
       <button class="btn btn-del" id="clearYear">この年のデータを全部消す</button>
     </div>
   </div>
+
+  <div id="wizOverlay" class="wiz-overlay" style="display:none"><div class="wiz-box" id="wizBox"></div></div>
 
   <footer>
     <div class="card">
@@ -1001,11 +1225,102 @@ var EXPENSE_ACCOUNTS = [
   { name: "新聞図書費", attr: "expense" },
   { name: "会議費", attr: "expense" },
   { name: "貸倒金", attr: "expense" },
+  { name: "仕入高", attr: "expense" },
+  { name: "貸倒引当金繰入", attr: "expense" },
   { name: "雑費", attr: "expense" }
 ];
 var EXP_MAP = {};
 EXPENSE_ACCOUNTS.forEach(function (a) { EXP_MAP[a.name] = a; });
-var BS_ACCOUNTS = ["現金", "普通預金", "売掛金", "買掛金", "未払金", "預り金", "仮払源泉所得税", "役員貸付金", "役員借入金", "資本金", "建物", "建物附属設備", "車両運搬具", "工具器具備品", "ソフトウェア", "減価償却累計額"];
+var ACCT_LABEL = {
+  "売上高": "売上高（売上の入金）", "雑収入": "雑収入（その他の収入）", "受取利息": "受取利息（預金の利息）",
+  "受取手数料": "受取手数料（手数料の受取）", "家事消費等": "家事消費等（商品の自家消費）",
+  "受取配当金": "受取配当金（配当金）", "固定資産売却益": "固定資産売却益（資産を売った利益）",
+  "地代家賃": "地代家賃（家賃）", "水道光熱費": "水道光熱費（電気代）", "租税公課": "租税公課（税金・印紙代）",
+  "個人事業税": "個人事業税（事業税）", "荷造運賃": "荷造運賃（送料）", "旅費交通費": "旅費交通費（交通費）",
+  "通信費": "通信費（携帯・ネット代）", "広告宣伝費": "広告宣伝費（広告代）", "接待交際費": "接待交際費（接待の飲食代）",
+  "損害保険料": "損害保険料（事業の保険料）", "修繕費": "修繕費（修理代）", "消耗品費": "消耗品費（文房具・消耗品）",
+  "減価償却費": "減価償却費（資産の償却）", "固定資産除却損": "固定資産除却損（資産を捨てた損）",
+  "固定資産売却損": "固定資産売却損（資産を売った損）", "福利厚生費": "福利厚生費（従業員の福利）",
+  "給料賃金": "給料賃金（給料）", "外注工賃": "外注工賃（外注費）", "利子割引料": "利子割引料（借入の利息）",
+  "貸倒金": "貸倒金（回収できない売掛金）", "支払手数料": "支払手数料（振込手数料など）",
+  "新聞図書費": "新聞図書費（本・新聞代）", "会議費": "会議費（食事代）", "仕入高": "仕入高（商品の仕入れ）",
+  "貸倒引当金繰入": "貸倒引当金繰入（貸倒れの備え）", "雑費": "雑費（その他の経費）",
+  "国民健康保険料": "国民健康保険料（国保）", "国民年金保険料": "国民年金保険料（国民年金）",
+  "生命保険料": "生命保険料（生命保険）", "地震保険料": "地震保険料（地震保険）", "寄附金": "寄附金（寄付）",
+  "役員報酬": "役員報酬（役員の給料）", "給料手当": "給料手当（従業員の給料）",
+  "法定福利費": "法定福利費（社会保険料の会社負担）", "外注費": "外注費（外注先への支払い）",
+  "賃借料": "賃借料（レンタル料）", "法人税等": "法人税等（法人税・住民税・事業税）",
+  "支払利息": "支払利息（借入の利息）",
+  "現金": "現金（手元の現金）", "普通預金": "普通預金（銀行口座）", "売掛金": "売掛金（未回収の売上）",
+  "繰越商品": "繰越商品（在庫）", "未収金": "未収金（未回収の収入）", "前払費用": "前払費用（先払いの経費）",
+  "買掛金": "買掛金（未払いの仕入代金）", "未払金": "未払金（クレカ等の未払い）",
+  "借入金": "借入金（銀行などからの借入）", "前受金": "前受金（先に受け取ったお金）",
+  "未払費用": "未払費用（未払いの経費）", "預り金": "預り金（天引きした税金）",
+  "貸倒引当金": "貸倒引当金（貸倒れの備え）", "仮払源泉所得税": "仮払源泉所得税（天引きされた税金）",
+  "事業主貸": "事業主貸（私用のお金）", "事業主借": "事業主借（事業への資金投入）", "元入金": "元入金（事業の元手）",
+  "役員貸付金": "役員貸付金（役員への貸付）", "役員借入金": "役員借入金（役員からの借入）",
+  "資本金": "資本金（会社の元手）", "建物": "建物（事務所など）", "建物附属設備": "建物附属設備（エアコン等の設備）",
+  "車両運搬具": "車両運搬具（車・バイク）", "工具器具備品": "工具器具備品（パソコン・機材）",
+  "ソフトウェア": "ソフトウェア（ソフト）", "減価償却累計額": "減価償却累計額（償却の累計）"
+};
+function acctLabel_(name) { return ACCT_LABEL[name] || name; }
+var ACCT_DESC = {
+  "売上高": "本業の売上です。請求した金額（税込・天引き前）で記録します。",
+  "雑収入": "本業以外の収入（補助金・還付金など）です。",
+  "受取利息": "預金の利息です。消費税は対象外です。",
+  "受取手数料": "受け取った手数料・紹介料などです。",
+  "家事消費等": "商品を自分で使った・食べた分を、売値相当で収入に数えます。",
+  "受取配当金": "株式の配当金です。法人税の申告では益金不算入の調整が別途必要な場合があります。",
+  "地代家賃": "事務所・店舗・駐車場などの家賃です。自宅兼用の場合は事業で使う割合だけを入れます。",
+  "水道光熱費": "電気代・ガス代・水道代です。自宅兼用の場合は事業で使う割合だけを入れます。",
+  "租税公課": "事業にかかる税金（固定資産税・自動車税・印紙代など）です。所得税・住民税・国民健康保険料は経費になりません（控除の項目で入れてください）。",
+  "個人事業税": "個人事業税です。租税公課として経費になります（所得税・住民税とは違います）。",
+  "荷造運賃": "商品の発送・梱包にかかる送料・梱包材です。",
+  "旅費交通費": "電車・バス・タクシー代、ガソリン代、宿泊費など、移動にかかる費用です。",
+  "通信費": "携帯電話・インターネット・郵便代などです。",
+  "広告宣伝費": "チラシ・ネット広告・ホームページ制作など、宣伝にかかる費用です。",
+  "接待交際費": "取引先との飲食・贈答など、接待にかかる費用です。社内の食事会は会議費や福利厚生費です。",
+  "損害保険料": "事業用の火災保険・賠償責任保険などの保険料です。生命保険・地震保険は控除の項目です。",
+  "修繕費": "設備や建物の修理代です。価値を高める工事は固定資産になる場合があります。",
+  "消耗品費": "文房具や10万円未満の備品など、すぐ使い切る物の購入費です。",
+  "減価償却費": "固定資産の償却費です。固定資産の窓で登録すると自動で入るため、支出の窓では選べません。",
+  "固定資産除却損": "固定資産を捨てたときの残りの簿価です。固定資産の窓で処分を登録すると自動で入ります。",
+  "福利厚生費": "従業員の健康診断・社内行事など、従業員のための費用です。",
+  "給料賃金": "従業員への給料・賞与です。事業主本人の取り分は経費になりません（事業主貸です）。",
+  "給料手当": "従業員への給料・賞与です。役員への支払いは役員報酬です。",
+  "役員報酬": "役員への給料です。定期同額給与などの要件を満たさないと損金にならない場合があります。",
+  "法定福利費": "社会保険料の会社負担分など、法律で決まっている福利厚生の費用です。",
+  "外注工賃": "外部の人・会社への作業の委託費です。源泉徴収が必要な報酬は、天引き額も入れてください。",
+  "外注費": "外部の人・会社への作業の委託費です。源泉徴収が必要な報酬は、天引き額も入れてください。",
+  "利子割引料": "借入金の利息です。元本の返済は経費になりません（借入・返済の窓で記録します）。",
+  "支払利息": "借入金の利息です。元本の返済は経費になりません（借入・返済の窓で記録します）。",
+  "貸倒金": "売掛金などが回収できなくなった損失です。",
+  "支払手数料": "振込手数料・決済手数料などです。",
+  "新聞図書費": "仕事に使う本・新聞・雑誌代です。",
+  "会議費": "打ち合わせの食事代・茶菓子代、会議室の利用料などです。",
+  "仕入高": "売るための商品・材料の仕入れです。年末の在庫は棚卸・決算整理の窓で登録すると、売上原価が計算されます。",
+  "貸倒引当金繰入": "売掛金などの貸倒れに備える見積り額です。通常は棚卸・決算整理の窓から登録します。",
+  "雑費": "他の項目に当てはまらない少額の経費です。金額が大きいものは内容に合う項目を選んでください。",
+  "国民健康保険料": "経費ではなく社会保険料控除です。払ったものとしてそのまま入れてください（振り分けは自動です）。",
+  "国民年金保険料": "経費ではなく社会保険料控除です。払ったものとしてそのまま入れてください（振り分けは自動です）。",
+  "生命保険料": "経費ではなく生命保険料控除です。払ったものとしてそのまま入れてください。",
+  "地震保険料": "経費ではなく地震保険料控除です。払ったものとしてそのまま入れてください。",
+  "寄附金": "経費ではなく寄附金控除です。ふるさと納税もここに入れます。",
+  "賃借料": "機械・車両などのレンタル料・リース料です。",
+  "法人税等": "法人税・住民税・事業税です。損金にはならないため、申告の際は別表四で加算調整してください。"
+};
+// 支出・固定費のプルダウンから外す科目（固定資産の窓で自動生成されるため、二重計上を防ぐ）
+var EXP_PICK_EXCLUDE = ["減価償却費", "固定資産除却損", "固定資産売却損"];
+function expensePickNames_() {
+  return EXPENSE_ACCOUNTS.map(function (a) { return a.name; }).filter(function (n) { return EXP_PICK_EXCLUDE.indexOf(n) < 0; });
+}
+function updateAcctDesc_(selId, descId) {
+  var sel = $(selId), d = $(descId);
+  if (!sel || !d) return;
+  d.textContent = ACCT_DESC[sel.value] || "";
+}
+
+var BS_ACCOUNTS = ["現金", "普通預金", "売掛金", "繰越商品", "未収金", "前払費用", "買掛金", "未払金", "借入金", "前受金", "未払費用", "預り金", "貸倒引当金", "仮払源泉所得税", "役員貸付金", "役員借入金", "資本金", "建物", "建物附属設備", "車両運搬具", "工具器具備品", "ソフトウェア", "減価償却累計額"];
 var FA_ACCOUNTS = ["建物", "建物附属設備", "車両運搬具", "工具器具備品", "ソフトウェア"];
 var ASSET_PRESETS = [
   { key: "pc", label: "パソコン（4年）", years: 4, account: "工具器具備品" },
@@ -1044,7 +1359,7 @@ var IMPORT_PRESETS = [
 ];
 
 function freshYear() {
-  return { type: null, opening: { cash: 0, bank: 0, capital: 0, ar: 0, ap: 0, accrued: 0, az: 0, ownerD: 0, ownerC: 0, retained: 0 }, entries: [], log: [], fixed: [], slips: [], loan: null, lastExport: null, dirty: false, seq: 0, taxMode: "exempt", taxRegDate: "", taxBiz: "5" };
+  return { type: null, opening: { cash: 0, bank: 0, capital: 0, ar: 0, ap: 0, accrued: 0, az: 0, ownerD: 0, ownerC: 0, retained: 0, inv: 0, loan: 0, recv: 0, prepaid: 0, adv: 0, accExp: 0, allowance: 0 }, entries: [], log: [], fixed: [], slips: [], loan: null, locked: false, closingInv: null, lastExport: null, dirty: false, seq: 0, taxMode: "exempt", taxRegDate: "", taxBiz: "5" };
 }
 // 保存データの正規化（旧形式の移行と不足項目の補完）。localStorage の読み込みと、バックアップ（JSON）の復元の両方で使う。
 // 保存済みの値は書き換えず、足りないものだけを補う。旧形式の資産は、扱い（即時償却・一括償却など）が method に入っているので treat へ移す
@@ -1073,7 +1388,7 @@ function Y() {
   var y = store.currentYear;
   if (!store.years[y]) store.years[y] = freshYear();
   var o = store.years[y].opening;
-  ["ar", "ap", "accrued", "az", "ownerD", "ownerC", "retained"].forEach(function (k) { if (o[k] == null) o[k] = 0; });
+  ["ar", "ap", "accrued", "az", "ownerD", "ownerC", "retained", "inv", "loan", "recv", "prepaid", "adv", "accExp", "allowance"].forEach(function (k) { if (o[k] == null) o[k] = 0; });
   return store.years[y];
 }
 function save() { localStorage.setItem(LS_KEY, JSON.stringify(store)); }
@@ -1141,6 +1456,37 @@ function plNameOf(account) {
   if (a && a.pl) return a.pl;
   return account;
 }
+
+function isLocked_() { return !!Y().locked; }
+function guardLocked_() {
+  if (!isLocked_()) return false;
+  alert(store.currentYear + "年はロックされています。変更するには、設定タブの「年度のロック」で解除してください。");
+  return true;
+}
+// 売上原価の内訳。仕入高の純額（売上原価）は集計の pl["仕入高"] に出る。
+// 期首棚卸高は期首残高、期末棚卸高は棚卸・決算整理の窓で登録した額（closingInv）
+function cogsInfo_(ag) {
+  var yd = Y();
+  var openInv = yd.opening.inv || 0;
+  var closeInv = yd.closingInv || 0;
+  var cogs = (ag && ag.pl["仕入高"]) || 0;
+  var purchases = cogs - openInv + closeInv;
+  return { openInv: openInv, purchases: purchases, closeInv: closeInv, cogs: cogs, has: !!(openInv || closeInv || purchases || cogs) };
+}
+// 貸借対照表のマイナス残高警告（減価償却累計額・貸倒引当金・利益のマイナスは正常なので除く）
+function bsWarnHtml_(left, right) {
+  var skip = { "減価償却累計額": 1, "貸倒引当金": 1, "所得金額": 1, "当期純利益": 1 };
+  var warns = [];
+  left.concat(right).forEach(function (it) {
+    if (it[0] && !skip[it[0]] && it[1] < 0) warns.push(it[0] + "がマイナス残高（" + fmt(it[1]) + "）になっています");
+  });
+  if (!warns.length) return "";
+  return '<br><span class="ng">警告：' + warns.join("／") + "。入力漏れや振替の記録漏れがないか確認してください。</span>";
+}
+function loanBalance_() {
+  var ag = aggregate();
+  return (Y().opening.loan || 0) + balOf(ag.bal, "借入金", "c");
+}
 function aggregate() {
   var rows = journalRows();
   var pl = {};
@@ -1178,14 +1524,12 @@ function balOf(bal, name, side) {
 }
 
 function renderSummary() {
-  var inc = 0, exp = 0;
-  Y().entries.forEach(function (e) {
-    if (e.kind === "income") inc += e.amount;
-    if (e.kind === "expense") exp += e.amount;
-  });
-  $("sumIncome").textContent = fmt(inc);
-  $("sumExpense").textContent = fmt(exp);
-  $("sumBalance").textContent = fmt(inc - exp);
+  // 上部合計は集計タブの損益計算書（aggregate）と同じ計算にする。
+  // 振替・借入・返済の元本は貸借対照表の科目だけが動くため、ここには入らない
+  var ag = aggregate();
+  $("sumIncome").textContent = fmt(ag.revenue);
+  $("sumExpense").textContent = fmt(ag.expenses);
+  $("sumBalance").textContent = fmt(ag.profit);
 }
 function renderTypeNote() {
   var t = Y().type;
@@ -1213,7 +1557,11 @@ function badgesFor(e) {
   if (e.source === "asset") s += '<span class="badge bd-asset">資産</span>';
   if (e.source === "fixed") s += '<span class="badge bd-fixed">固定費</span>';
   if (e.source === "import") s += '<span class="badge bd-import">取込</span>';
-  if (e.kind === "manual") s += '<span class="badge bd-manual">詳細</span>';
+  if (e.source === "transfer") s += '<span class="badge bd-transfer">振替</span>';
+  if (e.source === "closing" || e.source === "closing-inv") s += '<span class="badge bd-closing">決算整理</span>';
+  if (e.source === "return") s += '<span class="badge bd-return">返品・値引き</span>';
+  if (e.source === "loan") s += '<span class="badge bd-loan">借入・返済</span>';
+  if (e.kind === "manual" && !e.source) s += '<span class="badge bd-manual">詳細</span>';
   return s;
 }
 function renderList() {
@@ -1239,21 +1587,26 @@ function renderList() {
     var kind, item;
     if (e.kind === "income") { kind = '<span class="kind-in">収入</span>'; item = esc(e.account); }
     else if (e.kind === "expense") { kind = '<span class="kind-out">支出</span>'; item = esc(e.account); }
-    else { kind = "詳細"; item = esc(e.debit) + " ／ " + esc(e.credit); }
+    else {
+      kind = e.source === "transfer" ? "振替" : (e.source === "closing" || e.source === "closing-inv") ? "決算整理" : e.source === "return" ? "返品・値引き" : e.source === "loan" ? "借入・返済" : "詳細";
+      item = esc(e.debit) + " ／ " + esc(e.credit);
+    }
     var method = e.kind === "manual" ? "―" : esc(METHOD_LABEL[e.method] || "");
     var memoDisp = esc(e.memo || "");
     if (e.kind === "expense" && e.payee) memoDisp = esc(e.payee) + (e.memo ? "：" : "") + memoDisp;
     html += "<tr><td>" + esc(e.date) + "</td><td>" + kind + "</td><td>" + item + badgesFor(e) + "</td>" +
       '<td class="num">' + fmt(e.amount) + "</td><td>" + method + "</td><td>" + memoDisp + "</td>" +
-      "<td>" + (e.source === "asset" ? "" : '<button class="btn btn-del btn-sm" data-del="' + e.id + '">削除</button>') + "</td></tr>";
+      "<td>" + ((e.source === "asset" || e.source === "closing-inv") ? "" : '<button class="btn btn-del btn-sm" data-del="' + e.id + '">削除</button>') + "</td></tr>";
   });
   if (!list.length) html = '<tr><td colspan="7" class="note">まだ入力がありません。</td></tr>';
   $("entryBody").innerHTML = html;
   $("entryCount").textContent = "全" + allEntries.length + "件" + (list.length !== allEntries.length ? "（絞り込み中 " + list.length + "件）" : "");
   Array.prototype.forEach.call(document.querySelectorAll("[data-del]"), function (b) {
     b.addEventListener("click", function () {
+      if (guardLocked_()) return;
       var yd = Y();
       var delT = yd.entries.filter(function (e) { return e.id === b.getAttribute("data-del"); })[0];
+      if (delT && !confirm("この記録を削除しますか？\n" + delT.date + " " + logSummary_(delT))) return;
       if (delT) logDel_(yd, delT);
       yd.entries = yd.entries.filter(function (e) { return e.id !== b.getAttribute("data-del"); });
       touch(); renderAll();
@@ -1261,16 +1614,33 @@ function renderList() {
   });
 }
 var PL_ORDER = ["売上高", "家事消費等", "雑収入", "受取利息", "受取配当金", "受取手数料", "固定資産売却益",
-  "租税公課", "荷造運賃", "水道光熱費", "旅費交通費", "通信費", "広告宣伝費", "接待交際費", "損害保険料",
-  "修繕費", "消耗品費", "減価償却費", "固定資産除却損", "固定資産売却損", "福利厚生費", "給料賃金", "外注工賃", "利子割引料", "地代家賃", "貸倒金", "雑費", "支払手数料", "新聞図書費", "会議費"];
+  "仕入高", "租税公課", "荷造運賃", "水道光熱費", "旅費交通費", "通信費", "広告宣伝費", "接待交際費", "損害保険料",
+  "修繕費", "消耗品費", "減価償却費", "固定資産除却損", "固定資産売却損", "福利厚生費", "給料賃金", "外注工賃", "利子割引料", "地代家賃", "貸倒金", "貸倒引当金繰入", "雑費", "支払手数料", "新聞図書費", "会議費"];
 function renderPL() {
   var ag = aggregate();
   var html = "";
-  PL_ORDER.forEach(function (name) {
+  INCOME_ACCOUNTS.forEach(function (name) {
     if (ag.pl[name]) html += "<tr><td>" + esc(name) + '</td><td class="num">' + fmt(ag.pl[name]) + "</td></tr>";
   });
+  var ci = cogsInfo_(ag);
+  if (ci.has) {
+    html += "<tr><td>期首棚卸高</td><td class=\"num\">" + fmt(ci.openInv) + "</td></tr>";
+    html += "<tr><td>仕入金額</td><td class=\"num\">" + fmt(ci.purchases) + "</td></tr>";
+    html += "<tr><td>期末棚卸高</td><td class=\"num\">" + fmt(-ci.closeInv) + "</td></tr>";
+    html += '<tr class="tot"><td>売上原価</td><td class="num">' + fmt(ci.cogs) + "</td></tr>";
+  }
+  var shownPl = {};
+  PL_ORDER.forEach(function (name) {
+    if (INCOME_ACCOUNTS.indexOf(name) >= 0 || name === "仕入高") return;
+    if (ag.pl[name]) { html += "<tr><td>" + esc(name) + '</td><td class="num">' + fmt(ag.pl[name]) + "</td></tr>"; shownPl[name] = 1; }
+  });
+  EXPENSE_ACCOUNTS.forEach(function (a) {
+    if (a.attr !== "expense" || a.name === "仕入高") return;
+    var pn = plNameOf(a.name);
+    if (ag.pl[pn] && !shownPl[pn]) { html += "<tr><td>" + esc(pn) + '</td><td class="num">' + fmt(ag.pl[pn]) + "</td></tr>"; shownPl[pn] = 1; }
+  });
   html += '<tr class="tot"><td>収入の合計</td><td class="num">' + fmt(ag.revenue) + "</td></tr>";
-  html += '<tr class="tot"><td>経費の合計</td><td class="num">' + fmt(ag.expenses) + "</td></tr>";
+  html += '<tr class="tot"><td>経費の合計' + (ci.has ? "（売上原価を含む）" : "") + '</td><td class="num">' + fmt(ag.expenses) + "</td></tr>";
   html += '<tr class="tot"><td>当期純利益の目安（収入 − 経費）</td><td class="num">' + fmt(ag.profit) + "</td></tr>";
   var cyLump = parseInt(store.currentYear, 10);
   var hasLumpSale = (store.assets || []).some(function (a) { return a.disposed && a.disposed.type === "sale" && parseInt(a.disposed.date.slice(0, 4), 10) === cyLump && effTreat_(a) === "lump"; });
@@ -1309,6 +1679,14 @@ function renderPL() {
     var ownerB = yd.opening.ownerC + balOf(ag.bal, "役員借入金", "c");
     var capital = yd.opening.capital;
     var left = [["現金", cash], ["普通預金", bank], ["売掛金", ar], ["役員貸付金", owner]];
+    var invB = (yd.opening.inv || 0) + balOf(ag.bal, "繰越商品", "d");
+    if (invB) left.push(["繰越商品", invB]);
+    var recvB = (yd.opening.recv || 0) + balOf(ag.bal, "未収金", "d");
+    if (recvB) left.push(["未収金", recvB]);
+    var prepaidB = (yd.opening.prepaid || 0) + balOf(ag.bal, "前払費用", "d");
+    if (prepaidB) left.push(["前払費用", prepaidB]);
+    var allowB = (yd.opening.allowance || 0) + balOf(ag.bal, "貸倒引当金", "c");
+    if (allowB) left.push(["貸倒引当金", -allowB]);
     var faT = faTotals_(parseInt(store.currentYear, 10));
     FA_ACCOUNTS.forEach(function (n) {
       var v = faT.gross[n] || 0;
@@ -1317,7 +1695,14 @@ function renderPL() {
     var accum = faT.accum;
     if (accum) left.push(["減価償却累計額", -accum]);
     var azk = yd.opening.az + balOf(ag.bal, "預り金", "c");
-    var right = [["買掛金", ap], ["未払金", accrued], ["預り金", azk], ["役員借入金", ownerB], ["資本金", capital], ["繰越利益剰余金", yd.opening.retained], ["当期純利益", ag.profit]];
+    var right = [["買掛金", ap], ["未払金", accrued], ["預り金", azk]];
+    var loanB = (yd.opening.loan || 0) + balOf(ag.bal, "借入金", "c");
+    if (loanB) right.push(["借入金", loanB]);
+    var advB = (yd.opening.adv || 0) + balOf(ag.bal, "前受金", "c");
+    if (advB) right.push(["前受金", advB]);
+    var accExpB = (yd.opening.accExp || 0) + balOf(ag.bal, "未払費用", "c");
+    if (accExpB) right.push(["未払費用", accExpB]);
+    right.push(["役員借入金", ownerB], ["資本金", capital], ["繰越利益剰余金", yd.opening.retained], ["当期純利益", ag.profit]);
     var aTotal = 0, lTotal = 0;
     left.forEach(function (it) { aTotal += it[1]; });
     right.forEach(function (it) { lTotal += it[1]; });
@@ -1333,9 +1718,9 @@ function renderPL() {
     bh += '<tr class="tot"><td>資産の合計</td><td class="num">' + fmt(aTotal) + '</td><td>負債・資本の合計</td><td class="num">' + fmt(lTotal) + "</td></tr>";
     $("bsBody").innerHTML = bh;
     var diff = aTotal - lTotal;
-    $("bsCheck").innerHTML = diff === 0
+    $("bsCheck").innerHTML = (diff === 0
       ? '<span class="ok">借方と貸方が一致しています。</span>'
-      : '<span class="ng">借方と貸方が一致していません（差額 ' + fmt(diff) + "）。期首残高の設定や入力漏れを確認してください。</span>";
+      : '<span class="ng">借方と貸方が一致していません（差額 ' + fmt(diff) + "）。期首残高の設定や入力漏れを確認してください。</span>") + bsWarnHtml_(left, right);
   }
 }
 function renderFixed() {
@@ -1356,12 +1741,15 @@ function renderFixed() {
   $("fixedBody").innerHTML = html;
   Array.prototype.forEach.call(document.querySelectorAll("[data-fx-toggle]"), function (b) {
     b.addEventListener("click", function () {
+      if (guardLocked_()) return;
       var f = Y().fixed.filter(function (x) { return x.id === b.getAttribute("data-fx-toggle"); })[0];
       if (f) { f.active = !f.active; regenFixed(); touch(); renderAll(); }
     });
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-fx-del]"), function (b) {
     b.addEventListener("click", function () {
+      if (guardLocked_()) return;
+      if (!confirm("この固定費を削除しますか？自動で作られた下書きも消えます。")) return;
       var yd2 = Y();
       yd2.fixed = yd2.fixed.filter(function (x) { return x.id !== b.getAttribute("data-fx-del"); });
       regenFixed(); touch(); renderAll();
@@ -1462,6 +1850,7 @@ function renderAssets() {
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-as-lump]"), function (b) {
     b.addEventListener("click", function () {
+      if (guardLocked_()) return;
       var a = (store.assets || []).filter(function (x) { return x.id === b.getAttribute("data-as-lump"); })[0];
       if (a) { a.treat = "lump"; regenAssets(); touch(); renderAll(); }
     });
@@ -1477,6 +1866,7 @@ function renderAssets() {
   Array.prototype.forEach.call(document.querySelectorAll("[data-as-del]"), function (b) {
     b.addEventListener("click", function () {
       var id = b.getAttribute("data-as-del");
+      if (guardLocked_()) return;
       if (!confirm("この資産を削除します。帳簿に入っている取得・償却の仕訳も消えます。よろしいですか？")) return;
       store.assets = store.assets.filter(function (x) { return x.id !== id; });
       Object.keys(store.years).forEach(function (y) {
@@ -1486,13 +1876,18 @@ function renderAssets() {
     });
   });
 }
+function fmtDateTime_(iso) {
+  var d = new Date(iso);
+  function pz(n) { return String(n).padStart(2, "0"); }
+  return d.getFullYear() + "-" + pz(d.getMonth() + 1) + "-" + pz(d.getDate()) + " " + pz(d.getHours()) + ":" + pz(d.getMinutes());
+}
 function renderExportInfo() {
   var yd = Y();
-  if (yd.lastExport) {
-    var d = new Date(yd.lastExport);
-    $("exportInfo").textContent = "最終書き出し日：" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  var last = store.lastBackupAt || yd.lastExport;
+  if (last) {
+    $("exportInfo").textContent = "最終バックアップ日時：" + fmtDateTime_(last) + "（ツール用バックアップ／完全バックアップの書き出し）";
   } else {
-    $("exportInfo").textContent = "最終書き出し日：まだ書き出していません";
+    $("exportInfo").textContent = "最終バックアップ日時：まだバックアップを書き出していません";
   }
   $("unsavedInfo").innerHTML = yd.dirty ? '<span class="unsaved">未保存のデータがあります。完全バックアップを書き出して保管してください。</span>' : '<span class="ok">書き出し済みの状態です。</span>';
 }
@@ -1520,6 +1915,8 @@ function renderSlips() {
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-del-slip]"), function (b) {
     b.addEventListener("click", function () {
+      if (guardLocked_()) return;
+      if (!confirm("この票の登録を削除しますか？")) return;
       var yd = Y();
       yd.slips = slips_().filter(function (s) { return s.id !== b.getAttribute("data-del-slip"); });
       touch(); renderAll();
@@ -1642,6 +2039,8 @@ function renderEmpUI() {
     return '<div class="lrow"><span>' + (e ? esc(e.name) : "（削除済み）") + ' ' + r.month + '月 ' + (r.kind === "bonus" ? "賞与" : "月給") + ' ' + (r.pay || 0).toLocaleString("ja-JP") + '円（社保 ' + (r.si || 0).toLocaleString("ja-JP") + '円・源泉 ' + (r.wh || 0).toLocaleString("ja-JP") + '円）</span><button class="mini danger" data-del-pr="' + r.id + '">削除</button></div>';
   }).join("") : '<p class="note">この年の支給実績はまだありません。</p>';
   document.querySelectorAll("[data-del-pr]").forEach(function (b) { b.addEventListener("click", function () {
+    if (guardLocked_()) return;
+    if (!confirm("この支給実績を削除しますか？")) return;
     var yd2 = Y(); yd2.payroll = payroll_().filter(function (r) { return r.id !== b.getAttribute("data-del-pr"); });
     save(); renderEmpUI(); renderPayroll();
   }); });
@@ -1788,6 +2187,13 @@ function closingBalances_(y) {
     az: (o.az || 0) + balOf(bal, "預り金", "c"),
     ownerD: (o.ownerD || 0) + balOf(bal, "役員貸付金", "d"),
     ownerC: (o.ownerC || 0) + balOf(bal, "役員借入金", "c"),
+    inv: (o.inv || 0) + balOf(bal, "繰越商品", "d"),
+    loan: (o.loan || 0) + balOf(bal, "借入金", "c"),
+    recv: (o.recv || 0) + balOf(bal, "未収金", "d"),
+    prepaid: (o.prepaid || 0) + balOf(bal, "前払費用", "d"),
+    adv: (o.adv || 0) + balOf(bal, "前受金", "c"),
+    accExp: (o.accExp || 0) + balOf(bal, "未払費用", "c"),
+    allowance: (o.allowance || 0) + balOf(bal, "貸倒引当金", "c"),
     capital: o.capital || 0, retained: o.retained || 0, profit: revenue - expenses
   };
 }
@@ -1813,7 +2219,13 @@ function restoreJsonBackup(text) {
   var data = null;
   try { data = JSON.parse(String(text).replace(/^\ufeff/, "")); } catch (e) {}
   if (!data || data.app !== "bookkeeping-tool-corp" || !data.store || !data.store.years) { alert("このツールのバックアップではないようです。"); return; }
-  if (!confirm("今のデータを、バックアップの内容で上書きします。\n支払先・従業員のマスターもバックアップの内容で置き換わります（古いバックアップに項目が無い場合は空になります）。よろしいですか？")) return;
+  var anyDirty = Object.keys(store.years).some(function (y) { return store.years[y] && store.years[y].dirty; });
+  if (anyDirty && confirm("現在のデータには、まだバックアップに書き出していない変更があります。\n復元すると今のデータは消えます。先に現在のデータをツール用バックアップとして書き出しますか？\n（OK＝書き出してから復元の確認へ進む／キャンセル＝書き出さずに進む）")) {
+    exportJsonBackup();
+  }
+  var lockedYears = Object.keys(store.years).filter(function (y) { return store.years[y] && store.years[y].locked; });
+  var lockMsg = lockedYears.length ? "\n注意：ロック中の年（" + lockedYears.join("年・") + "年）もバックアップの内容で上書きされます。" : "";
+  if (!confirm("今のデータを、バックアップの内容で上書きします。\n支払先・従業員のマスターもバックアップの内容で置き換わります（古いバックアップに項目が無い場合は空になります）。" + lockMsg + "\nよろしいですか？")) return;
   store = normalizeStore_(data.store);
   // 支払先・従業員のマスター類もバックアップの内容で一貫して置き換える（古いバックアップで項目自体が無い場合は空にする）
   payeeMasterSave_(data.payees || []);
@@ -1879,7 +2291,7 @@ function yearCheck_(dateStr) {
   return true;
 }
 var SIMPLE_RATES = { "1": 9, "2": 8, "3": 7, "4": 6, "5": 5, "6": 4 }; // みなし仕入率×10の整数（浮動小数点誤差を避けるため整数で持つ）
-var EXP_TAX_OUT = ["役員報酬", "給料手当", "法定福利費", "租税公課", "支払利息", "損害保険料", "減価償却費", "貸倒金", "法人税等"];
+var EXP_TAX_OUT = ["役員報酬", "給料手当", "法定福利費", "租税公課", "支払利息", "損害保険料", "減価償却費", "貸倒金", "貸倒引当金繰入", "固定資産除却損", "固定資産売却損", "法人税等"];
 function taxMode_() { return Y().taxMode || "exempt"; }
 function taxDefaultFor(kind, account) {
   if (kind === "income") return (account === "受取利息" || account === "受取配当金") ? "out" : "10";
@@ -1901,6 +2313,8 @@ function taxAgg_() {
       // 手書き仕訳（Square の払い戻し・手数料の返金など）も、損益集計（aggregate）と同じ向きで消費税集計に反映する。
       // 資産まわりの仕訳（source=asset）は台帳ベースの別経路で入れるため、ここでは数えない（二重計上防止）
       if (e.source === "asset") return;
+      // 棚卸の振替（繰越商品⇔仕入高）は課税仕入ではないため消費税集計から外す
+      if (e.source === "closing-inv") return;
       if (yd.taxRegDate && e.date < yd.taxRegDate) return;
       var mCat = function (acct, kind) {
         var c = e.tax || taxDefaultFor(kind, acct);
@@ -2043,6 +2457,14 @@ function renderAll() {
   $("opAz").value = yd.opening.az || "";
   $("opOwnerD").value = yd.opening.ownerD || "";
   $("opOwnerC").value = yd.opening.ownerC || "";
+  $("opInv").value = yd.opening.inv || "";
+  $("opLoan").value = yd.opening.loan || "";
+  $("opRecv").value = yd.opening.recv || "";
+  $("opPrepaid").value = yd.opening.prepaid || "";
+  $("opAdv").value = yd.opening.adv || "";
+  $("opAccExp").value = yd.opening.accExp || "";
+  $("opAllowance").value = yd.opening.allowance || "";
+  renderLockUI_(); renderBorrowInfo_(); renderClosing_();
   $("opRetained").value = yd.opening.retained || "";
   $("typeSel").value = yd.type || "";
   $("taxModeSel").value = yd.taxMode || "exempt";
@@ -2057,6 +2479,7 @@ function renderAll() {
 
 function regenFixed() {
   var yd = Y();
+  if (yd.locked) return;
   yd.entries = yd.entries.filter(function (e) { return e.source !== "fixed"; });
   var year = parseInt(store.currentYear, 10);
   yd.fixed.forEach(function (f) {
@@ -2414,7 +2837,7 @@ function faTotals_(year) {
 function genDisposal_(yd, a, treat) {
   var d = a.disposed, date = d.date;
   var ratio = a.ratio == null ? 100 : a.ratio;
-  var payAcct = d.method === "cash" ? "現金" : "普通預金";
+  var payAcct = d.method === "cash" ? "現金" : d.method === "owner" ? "役員貸付金" : "普通預金";
   function ge(debit, credit, amount, memo) {
     if (amount > 0) genEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "manual", debit: debit, credit: credit, amount: amount, memo: memo, source: "asset", assetId: a.id });
   }
@@ -2443,6 +2866,7 @@ function genDisposal_(yd, a, treat) {
 }
 function regenAssets() {
   var yd = Y();
+  if (yd.locked) return;
   yd.entries = yd.entries.filter(function (e) { return e.source !== "asset"; });
   var year = parseInt(store.currentYear, 10);
   (store.assets || []).forEach(function (a) {
@@ -2510,7 +2934,7 @@ function markExported(full) {
   yd.lastExport = new Date().toISOString();
   // 「未保存」を解除するのは、復元できる完全なバックアップ（JSON／完全バックアップZIP）のときだけ。
   // 仕訳帳・転記ガイド等の単体CSVは記録・提出用で、このツールへは復元できないため未保存のままにする
-  if (full) yd.dirty = false;
+  if (full) { yd.dirty = false; store.lastBackupAt = yd.lastExport; }
   save(); renderExportInfo();
 }
 var ZIP_CAPTURE = null;
@@ -2609,7 +3033,7 @@ function exportJournalCSV() {
   downloadCSV("帳簿_" + y + "年.csv", lines.join("\r\n") + "\r\n");
   markExported();
 }
-var CREDIT_NORMAL = ["買掛金", "未払金", "預り金", "役員借入金", "資本金", "繰越利益剰余金", "減価償却累計額"];
+var CREDIT_NORMAL = ["買掛金", "未払金", "預り金", "借入金", "前受金", "未払費用", "貸倒引当金", "役員借入金", "資本金", "繰越利益剰余金", "減価償却累計額"];
 function exportLedgerCSV() {
   var y = store.currentYear;
   var rows = journalRows();
@@ -2625,6 +3049,13 @@ function exportLedgerCSV() {
   openMap["役員借入金"] = { amt: o.ownerC || 0, cn: true };
   openMap["資本金"] = { amt: o.capital || 0, cn: true };
   openMap["繰越利益剰余金"] = { amt: o.retained || 0, cn: true };
+  openMap["繰越商品"] = { amt: o.inv || 0, cn: false };
+  openMap["未収金"] = { amt: o.recv || 0, cn: false };
+  openMap["前払費用"] = { amt: o.prepaid || 0, cn: false };
+  openMap["借入金"] = { amt: o.loan || 0, cn: true };
+  openMap["前受金"] = { amt: o.adv || 0, cn: true };
+  openMap["未払費用"] = { amt: o.accExp || 0, cn: true };
+  openMap["貸倒引当金"] = { amt: o.allowance || 0, cn: true };
   var accounts = [];
   rows.forEach(function (r) { if (accounts.indexOf(r.debit) < 0) accounts.push(r.debit); if (accounts.indexOf(r.credit) < 0) accounts.push(r.credit); });
   Object.keys(openMap).forEach(function (k) { if (openMap[k].amt && accounts.indexOf(k) < 0) accounts.push(k); });
@@ -2658,9 +3089,16 @@ function guideRows() {
     if (gPl("家事消費等")) rows.push(["家事消費等", gPl("家事消費等"), "決算書1ページ目『家事消費等』欄へ"]);
     if (otherIncome()) rows.push(["雑収入", otherIncome(), "決算書1ページ目『雑収入』欄へ"]);
     if (gPl("受取配当金")) rows.push(["受取配当金", gPl("受取配当金"), "決算書（損益計算書）『受取配当金』欄へ（法人税の申告では、受取配当等の益金不算入の調整が別表で必要な場合があります）"]);
-    var expOrderBlue = ["租税公課", "荷造運賃", "水道光熱費", "旅費交通費", "通信費", "広告宣伝費", "接待交際費", "損害保険料", "修繕費", "消耗品費", "減価償却費", "福利厚生費", "給料賃金", "外注工賃", "利子割引料", "地代家賃", "貸倒金", "雑費", "支払手数料", "新聞図書費", "会議費"];
+    var ciG = cogsInfo_(ag);
+    if (ciG.has) {
+      rows.push(["期首棚卸高", ciG.openInv, "決算書1ページ目 売上原価の『期首棚卸高』欄へ"]);
+      rows.push(["仕入金額", ciG.purchases, "決算書1ページ目 売上原価の『仕入金額』欄へ"]);
+      rows.push(["期末棚卸高", ciG.closeInv, "決算書1ページ目 売上原価の『期末棚卸高』欄へ"]);
+      rows.push(["売上原価（差引原価）", ciG.cogs, "決算書1ページ目『差引原価』欄へ（期首棚卸高＋仕入金額−期末棚卸高）"]);
+    }
+    var expOrderBlue = ["租税公課", "荷造運賃", "水道光熱費", "旅費交通費", "通信費", "広告宣伝費", "接待交際費", "損害保険料", "修繕費", "消耗品費", "減価償却費", "福利厚生費", "給料賃金", "外注工賃", "利子割引料", "地代家賃", "貸倒金", "貸倒引当金繰入", "雑費", "支払手数料", "新聞図書費", "会議費"];
     expOrderBlue.forEach(function (n) { if (gPl(n)) rows.push([n, gPl(n), n === "減価償却費" ? "決算書（損益計算書）『減価償却費』欄へ。法人税申告書 別表十六（一）『減価償却資産の償却額の計算に関する明細書』にも記載します" : "決算書1ページ目 経費の『" + n + "』欄へ"]); });
-    rows.push(["経費計", ag.expenses, "決算書1ページ目『経費計』欄へ"]);
+    rows.push(["経費計", ag.expenses - ciG.cogs, "決算書1ページ目『経費計』欄へ" + (ciG.has ? "（売上原価は含みません）" : "")]);
     rows.push(["差引金額", ag.profit, "決算書1ページ目『差引金額』欄へ"]);
     rows.push(["当期純利益", ag.profit, "損益計算書『当期純利益』欄へ。法人税申告書 別表四・別表一の基礎になります（法人税等は損金不算入のため、別表四で申告調整が必要です）"]);
     var yd = Y();
@@ -2674,7 +3112,14 @@ function guideRows() {
       ["預り金", yd.opening.az + balOf(ag.bal, "預り金", "c")],
       ["役員借入金", yd.opening.ownerC + balOf(ag.bal, "役員借入金", "c")],
       ["資本金", yd.opening.capital],
-      ["繰越利益剰余金", yd.opening.retained]
+      ["繰越利益剰余金", yd.opening.retained],
+      ["繰越商品", (yd.opening.inv || 0) + balOf(ag.bal, "繰越商品", "d")],
+      ["未収金", (yd.opening.recv || 0) + balOf(ag.bal, "未収金", "d")],
+      ["前払費用", (yd.opening.prepaid || 0) + balOf(ag.bal, "前払費用", "d")],
+      ["借入金", (yd.opening.loan || 0) + balOf(ag.bal, "借入金", "c")],
+      ["前受金", (yd.opening.adv || 0) + balOf(ag.bal, "前受金", "c")],
+      ["未払費用", (yd.opening.accExp || 0) + balOf(ag.bal, "未払費用", "c")],
+      ["貸倒引当金", -((yd.opening.allowance || 0) + balOf(ag.bal, "貸倒引当金", "c"))]
     ];
     var faTG = faTotals_(parseInt(store.currentYear, 10));
     FA_ACCOUNTS.forEach(function (n) { var v = faTG.gross[n] || 0; if (v) bsItems.push([n, v]); });
@@ -2685,9 +3130,16 @@ function guideRows() {
     rows.push(["売上（収入）金額", gPl("売上高"), "収支内訳書 収入金額の『売上（収入）金額』欄へ"]);
     if (gPl("家事消費等")) rows.push(["家事消費等", gPl("家事消費等"), "収支内訳書 収入金額の『家事消費等』欄へ"]);
     if (otherIncome()) rows.push(["その他の収入", otherIncome(), "収支内訳書 収入金額の『その他の収入』欄へ"]);
-    var expOrderWhite = ["租税公課", "水道光熱費", "旅費交通費", "通信費", "広告宣伝費", "接待交際費", "損害保険料", "修繕費", "消耗品費", "減価償却費", "福利厚生費", "給料賃金", "外注工賃", "利子割引料", "地代家賃", "貸倒金", "荷造運賃", "雑費", "支払手数料", "新聞図書費", "会議費"];
+    var ciW = cogsInfo_(ag);
+    if (ciW.has) {
+      rows.push(["期首棚卸高", ciW.openInv, "収支内訳書 売上原価の『期首棚卸高』欄へ"]);
+      rows.push(["仕入金額", ciW.purchases, "収支内訳書 売上原価の『仕入金額』欄へ"]);
+      rows.push(["期末棚卸高", ciW.closeInv, "収支内訳書 売上原価の『期末棚卸高』欄へ"]);
+      rows.push(["売上原価（差引原価）", ciW.cogs, "収支内訳書『差引原価』欄へ（期首棚卸高＋仕入金額−期末棚卸高）"]);
+    }
+    var expOrderWhite = ["租税公課", "水道光熱費", "旅費交通費", "通信費", "広告宣伝費", "接待交際費", "損害保険料", "修繕費", "消耗品費", "減価償却費", "福利厚生費", "給料賃金", "外注工賃", "利子割引料", "地代家賃", "貸倒金", "貸倒引当金繰入", "荷造運賃", "雑費", "支払手数料", "新聞図書費", "会議費"];
     expOrderWhite.forEach(function (n) { if (gPl(n)) rows.push([n, gPl(n), "収支内訳書 経費の『" + n + "』欄へ"]); });
-    rows.push(["経費計", ag.expenses, "収支内訳書『経費計』欄へ"]);
+    rows.push(["経費計", ag.expenses - ciW.cogs, "収支内訳書『経費計』欄へ" + (ciW.has ? "（売上原価は含みません）" : "")]);
     rows.push(["所得金額", ag.profit, "収支内訳書『所得金額』欄へ"]);
   }
   Object.keys(DED_LABELS).forEach(function (k) {
@@ -2751,9 +3203,21 @@ function exportFinancialCSV() {
   lines.push(["項目", "金額"].map(csvCell).join(","));
   INCOME_ACCOUNTS.forEach(function (n) { if (ag.pl[n]) row(n, ag.pl[n]); });
   row("収入計", ag.revenue);
+  var ciF = cogsInfo_(ag);
+  if (ciF.has) {
+    row("期首棚卸高", ciF.openInv);
+    row("仕入金額", ciF.purchases);
+    row("期末棚卸高", ciF.closeInv);
+    row("売上原価（差引原価）", ciF.cogs);
+  }
   var corpTax = ag.pl["法人税等"] || 0;
-  EXPENSE_ACCOUNTS.forEach(function (n) { if (n.name !== "法人税等" && ag.pl[n.name]) row(plNameOf(n.name), ag.pl[n.name]); });
-  row("経費計", ag.expenses - corpTax);
+  var shownF = {};
+  EXPENSE_ACCOUNTS.forEach(function (n) {
+    if (n.name === "法人税等" || n.name === "仕入高") return;
+    var pn = plNameOf(n.name);
+    if (ag.pl[pn] && !shownF[pn]) { row(pn, ag.pl[pn]); shownF[pn] = 1; }
+  });
+  row("経費計", ag.expenses - corpTax - ciF.cogs);
   row("税引前当期純利益", ag.profit + corpTax);
   if (corpTax) row(plNameOf("法人税等"), corpTax);
   row("当期純利益", ag.profit);
@@ -2769,6 +3233,11 @@ function exportFinancialCSV() {
     aRow("預金", yd.opening.bank + balOf(ag.bal, "普通預金", "d"));
     aRow("売掛金", yd.opening.ar + balOf(ag.bal, "売掛金", "d"));
     aRow("役員貸付金", yd.opening.ownerD + balOf(ag.bal, "役員貸付金", "d"));
+    aRow("繰越商品", (yd.opening.inv || 0) + balOf(ag.bal, "繰越商品", "d"));
+    aRow("未収金", (yd.opening.recv || 0) + balOf(ag.bal, "未収金", "d"));
+    aRow("前払費用", (yd.opening.prepaid || 0) + balOf(ag.bal, "前払費用", "d"));
+    var allowF = (yd.opening.allowance || 0) + balOf(ag.bal, "貸倒引当金", "c");
+    if (allowF) { row("貸倒引当金", -allowF); aT -= allowF; }
     var faTF = faTotals_(parseInt(store.currentYear, 10));
     FA_ACCOUNTS.forEach(function (n) { aRow(n, faTF.gross[n] || 0); });
     var accum = faTF.accum;
@@ -2779,6 +3248,9 @@ function exportFinancialCSV() {
     lRow("買掛金", yd.opening.ap + balOf(ag.bal, "買掛金", "c"));
     lRow("未払金", yd.opening.accrued + balOf(ag.bal, "未払金", "c"));
     lRow("預り金", yd.opening.az + balOf(ag.bal, "預り金", "c"));
+    lRow("借入金", (yd.opening.loan || 0) + balOf(ag.bal, "借入金", "c"));
+    lRow("前受金", (yd.opening.adv || 0) + balOf(ag.bal, "前受金", "c"));
+    lRow("未払費用", (yd.opening.accExp || 0) + balOf(ag.bal, "未払費用", "c"));
     lRow("役員借入金", yd.opening.ownerC + balOf(ag.bal, "役員借入金", "c"));
     lRow("資本金", yd.opening.capital);
     lRow("繰越利益剰余金", yd.opening.retained);
@@ -2987,8 +3459,8 @@ function renderDrafts() {
   var html = "";
   importState.drafts.forEach(function (d, i) {
     var isJ = d.kind === "journal";
-    var opts = (d.kind === "income" ? INCOME_ACCOUNTS : EXPENSE_ACCOUNTS.map(function (a) { return a.name; }))
-      .map(function (n) { return '<option value="' + esc(n) + '"' + (n === d.account ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
+    var opts = (d.kind === "income" ? INCOME_ACCOUNTS : expensePickNames_())
+      .map(function (n) { return '<option value="' + esc(n) + '"' + (n === d.account ? " selected" : "") + ">" + esc(acctLabel_(n)) + "</option>"; }).join("");
     var mSel = "";
     if (!isJ) {
       var mKeys = d.kind === "income" ? ["cash", "bank", "credit"] : ["cash", "bank", "credit", "kake"];
@@ -3020,6 +3492,7 @@ function renderDrafts() {
   });
 }
 function execImport() {
+  if (guardLocked_()) return;
   var yd = Y();
   var n = 0;
   importState.drafts.forEach(function (d) {
@@ -3039,10 +3512,230 @@ function fillSelect(sel, names) {
   sel.innerHTML = "";
   names.forEach(function (n) {
     var o = document.createElement("option");
-    o.value = n; o.textContent = n;
+    o.value = n; o.textContent = acctLabel_(n);
     sel.appendChild(o);
   });
 }
+
+var IS_CORP_ = LS_KEY.indexOf("corp") >= 0;
+function ownerDName_() { return IS_CORP_ ? "役員貸付金" : "事業主貸"; }
+function ownerCName_() { return IS_CORP_ ? "役員借入金" : "事業主借"; }
+function renderLockUI_() {
+  var bar = $("lockBar");
+  if (bar) {
+    if (isLocked_()) {
+      bar.style.display = "";
+      bar.textContent = store.currentYear + "年はロック中です。入力・削除・設定変更はできません（解除は設定タブの「年度のロック」から）。";
+    } else bar.style.display = "none";
+  }
+  var info = $("lockInfo"), btn = $("lockBtn");
+  if (info) info.textContent = isLocked_() ? store.currentYear + "年はロック中です。" : store.currentYear + "年はロックされていません。";
+  if (btn) btn.textContent = isLocked_() ? "この年のロックを解除する" : "この年をロックする";
+}
+function renderBorrowInfo_() {
+  var el = $("bwBalance");
+  if (!el) return;
+  var bal = loanBalance_();
+  el.textContent = bal ? "現在の借入金残高：" + fmt(bal) + "（期首残高＋借入−返済の元本）" : "現在の借入金残高はありません。";
+}
+// 期首・期末の棚卸振替を作り直す（期首：仕入高／繰越商品、期末：繰越商品／仕入高）
+function regenClosingInv_() {
+  var yd = Y();
+  if (yd.locked) return;
+  yd.entries = yd.entries.filter(function (e) { return e.source !== "closing-inv"; });
+  var year = store.currentYear;
+  if ((yd.opening.inv || 0) > 0) {
+    genEntry_(yd, { id: uid(), seq: yd.seq++, date: year + "-01-01", kind: "manual", debit: "仕入高", credit: "繰越商品", amount: yd.opening.inv, memo: "期首棚卸高の振替", source: "closing-inv" });
+  }
+  if ((yd.closingInv || 0) > 0) {
+    genEntry_(yd, { id: uid(), seq: yd.seq++, date: year + "-12-31", kind: "manual", debit: "繰越商品", credit: "仕入高", amount: yd.closingInv, memo: "期末棚卸高の振替", source: "closing-inv" });
+  }
+}
+function closingAccountNames_(kind) {
+  if (kind === "accruedRev" || kind === "deferredRev") return INCOME_ACCOUNTS;
+  if (kind === "accruedExp" || kind === "prepaidExp") return expensePickNames_();
+  return [];
+}
+function renderClosing_() {
+  var info = $("invInfo");
+  if (info) {
+    var yd = Y();
+    var ci = cogsInfo_(aggregate());
+    info.textContent = ci.has
+      ? "売上原価の計算：期首棚卸高 " + fmt(ci.openInv) + " ＋ 仕入金額 " + fmt(ci.purchases) + " − 期末棚卸高 " + fmt(ci.closeInv) + " ＝ 売上原価 " + fmt(ci.cogs)
+      : "棚卸の登録はまだありません（在庫がない事業では不要です）。";
+    var invEl = $("invClose");
+    if (invEl && document.activeElement !== invEl) invEl.value = yd.closingInv || "";
+  }
+  var list = $("clList");
+  if (!list) return;
+  var rows = sortedEntries().filter(function (e) { return e.source === "closing" || e.source === "closing-inv"; });
+  if (!rows.length) { list.innerHTML = '<p class="note">決算整理の記録はまだありません。</p>'; return; }
+  list.innerHTML = '<div class="tblwrap"><table><thead><tr><th>日付</th><th>内容</th><th class="num">金額</th><th></th></tr></thead><tbody>' +
+    rows.map(function (e) {
+      return "<tr><td>" + esc(e.date) + "</td><td>" + esc(e.debit) + " ／ " + esc(e.credit) + (e.memo ? "（" + esc(e.memo) + "）" : "") + '</td><td class="num">' + fmt(e.amount) + "</td><td>" +
+        (e.source === "closing" ? '<button class="btn btn-del btn-sm" data-cl-del="' + e.id + '">削除</button>' : '<span class="note">棚卸で管理</span>') + "</td></tr>";
+    }).join("") + "</tbody></table></div>";
+  Array.prototype.forEach.call(list.querySelectorAll("[data-cl-del]"), function (b) {
+    b.addEventListener("click", function () {
+      if (guardLocked_()) return;
+      if (!confirm("この決算整理の記録を削除しますか？")) return;
+      var yd2 = Y();
+      var delT = yd2.entries.filter(function (e) { return e.id === b.getAttribute("data-cl-del"); })[0];
+      if (delT) logDel_(yd2, delT);
+      yd2.entries = yd2.entries.filter(function (e) { return e.id !== b.getAttribute("data-cl-del"); });
+      touch(); renderAll();
+    });
+  });
+}
+
+// ---------- はじめの設定（ウィザード）とデータ保存のアナウンス ----------
+var wizState = null;
+function wizHasData_() {
+  return Object.keys(store.years).some(function (y) {
+    var yd = store.years[y];
+    return yd && ((yd.entries && yd.entries.length) || yd.type);
+  });
+}
+function openWizard_() {
+  var yd = Y();
+  wizState = {
+    step: 0,
+    year: store.currentYear,
+    type: yd.type || (IS_CORP_ ? "blue65" : "blue65"),
+    fiscalMonth: store.fiscalMonth || 12,
+    opening: {
+      cash: yd.opening.cash || 0, bank: yd.opening.bank || 0, capital: yd.opening.capital || 0,
+      inv: yd.opening.inv || 0, loan: yd.opening.loan || 0
+    },
+    taxMode: yd.taxMode || "exempt"
+  };
+  $("wizOverlay").style.display = "";
+  renderWizard_();
+}
+function closeWizard_() { $("wizOverlay").style.display = "none"; wizState = null; }
+function wizNavHtml_(nextLabel) {
+  return '<div class="row" style="margin-top:16px">' +
+    (wizState.step > 0 ? '<button class="btn btn-ghost" id="wizBack">戻る</button> ' : "") +
+    '<button class="btn" id="wizNext">' + nextLabel + "</button> " +
+    '<button class="btn btn-ghost" id="wizSkip">あとで設定する</button></div>';
+}
+function renderWizard_() {
+  var box = $("wizBox");
+  if (!box || !wizState) return;
+  var s = wizState.step;
+  var steps = ["データの保存について", "対象の年", "申告のタイプ", "期首残高", "消費税", "確認"];
+  var h = '<div class="wiz-steps">はじめの設定 ' + (s + 1) + " / " + steps.length + "：" + steps[s] + "</div>";
+  if (s === 0) {
+    h += "<h2>データの保存について</h2>" +
+      "<p>このツールのデータは、お使いの端末のブラウザの中だけに保存され、サーバーへ送信されることはありません。そのため、通常の使い方でデータが外部に漏れることはありません。</p>" +
+      "<p>ただし、ブラウザのキャッシュやサイトデータを消すと、保存したデータも一緒に消えてしまいます。Safariでは、長期間開いていないサイトの保存データが自動で消えることもあります。</p>" +
+      "<p><strong>データの管理は自己責任です。</strong>大事な区切りでは、入出力タブから「ツール用バックアップ」または「完全バックアップ」を書き出して、ご自身のファイルとして保管してください。</p>" +
+      '<label class="radio"><input type="checkbox" id="wizAgree"> 上記を理解しました</label>' +
+      wizNavHtml_("次へ");
+  } else if (s === 1) {
+    h += "<h2>対象の年</h2><p class=\"note\">帳簿を付ける年を選んでください。あとから画面上部で切り替えられます。</p>" +
+      '<label class="flabel" for="wizYear">対象の年</label><select id="wizYear">' +
+      [2024, 2025, 2026, 2027, 2028].map(function (y) { return '<option value="' + y + '"' + (String(y) === wizState.year ? " selected" : "") + ">" + y + "年</option>"; }).join("") +
+      "</select>" + wizNavHtml_("次へ");
+  } else if (s === 2) {
+    var typeOpts = IS_CORP_
+      ? [["blue65", "青色申告（税務署の承認あり）"], ["white", "白色申告（承認なし）"]]
+      : [["blue65", "青色申告（65万円控除・複式簿記）"], ["blue55", "青色申告（55万円控除・複式簿記）"], ["blue10", "青色申告（10万円控除・簡易な帳簿）"], ["white", "白色申告"]];
+    h += "<h2>申告のタイプ</h2>" +
+      typeOpts.map(function (o) { return '<label class="radio"><input type="radio" name="wizType" value="' + o[0] + '"' + (wizState.type === o[0] ? " checked" : "") + "> " + o[1] + "</label>"; }).join("");
+    if (IS_CORP_) {
+      h += '<label class="flabel" for="wizFiscal">決算月</label><select id="wizFiscal">' +
+        [1,2,3,4,5,6,7,8,9,10,11,12].map(function (m) { return '<option value="' + m + '"' + (wizState.fiscalMonth === m ? " selected" : "") + ">" + m + "月決算</option>"; }).join("") + "</select>";
+    }
+    h += wizNavHtml_("次へ");
+  } else if (s === 3) {
+    var capLabel = IS_CORP_ ? "資本金" : "元入金（事業の元手）";
+    h += "<h2>期首残高</h2><p class=\"note\">年の初めの時点での残高です。分からないものは空欄（0円）のままで構いません。あとから設定タブで直せます。開業したばかりの場合は、事業用に用意したお金を現金・普通預金と" + capLabel + "の両方に入れると、貸借対照表が釣り合います。</p>" +
+      '<label class="flabel" for="wizCash">現金</label><input type="text" inputmode="numeric" id="wizCash" value="' + (wizState.opening.cash || "") + '">' +
+      '<label class="flabel" for="wizBank">普通預金</label><input type="text" inputmode="numeric" id="wizBank" value="' + (wizState.opening.bank || "") + '">' +
+      '<label class="flabel" for="wizCapital">' + capLabel + '</label><input type="text" inputmode="numeric" id="wizCapital" value="' + (wizState.opening.capital || "") + '">' +
+      '<label class="flabel" for="wizInv">棚卸資産（期首の在庫・あれば）</label><input type="text" inputmode="numeric" id="wizInv" value="' + (wizState.opening.inv || "") + '">' +
+      '<label class="flabel" for="wizLoan">借入金（あれば）</label><input type="text" inputmode="numeric" id="wizLoan" value="' + (wizState.opening.loan || "") + '">' +
+      wizNavHtml_("次へ");
+  } else if (s === 4) {
+    var taxOpts = [["exempt", "免税事業者（消費税を扱わない）"], ["general", "課税事業者・原則課税"], ["simple", "課税事業者・簡易課税"], ["niwari", "課税事業者・2割特例（インボイス経過措置）"]];
+    if (!IS_CORP_) taxOpts.push(["sanwari", "課税事業者・3割特例（個人事業者のみ・令和9年分と10年分）"]);
+    h += "<h2>消費税</h2><p class=\"note\">分からない場合は「免税事業者」のままで構いません。あとから設定タブで変更できます。</p>" +
+      taxOpts.map(function (o) { return '<label class="radio"><input type="radio" name="wizTax" value="' + o[0] + '"' + (wizState.taxMode === o[0] ? " checked" : "") + "> " + o[1] + "</label>"; }).join("") +
+      wizNavHtml_("次へ");
+  } else {
+    var typeName = { blue65: IS_CORP_ ? "青色申告（承認あり）" : "青色申告（65万円控除）", blue55: "青色申告（55万円控除）", blue10: "青色申告（10万円控除）", white: "白色申告" }[wizState.type] || wizState.type;
+    var taxName = { exempt: "免税事業者", general: "原則課税", simple: "簡易課税", niwari: "2割特例", sanwari: "3割特例" }[wizState.taxMode] || wizState.taxMode;
+    h += "<h2>確認</h2>" +
+      "<p>対象の年：" + wizState.year + "年<br>申告のタイプ：" + typeName + (IS_CORP_ ? "（" + wizState.fiscalMonth + "月決算）" : "") +
+      "<br>期首残高：現金 " + fmt(wizState.opening.cash) + "／普通預金 " + fmt(wizState.opening.bank) +
+      "／" + (IS_CORP_ ? "資本金" : "元入金") + " " + fmt(wizState.opening.capital) +
+      "／棚卸資産 " + fmt(wizState.opening.inv) + "／借入金 " + fmt(wizState.opening.loan) +
+      "<br>消費税：" + taxName + "</p>" +
+      "<p class=\"note\">この内容で始めます。あとからいつでも変更できます。</p>" +
+      wizNavHtml_("この内容で始める");
+  }
+  box.innerHTML = h;
+  var back = $("wizBack"), next = $("wizNext"), skip = $("wizSkip");
+  if (back) back.addEventListener("click", function () { wizCollect_(); wizState.step--; renderWizard_(); });
+  if (skip) skip.addEventListener("click", function () { store.wizardDone = true; save(); closeWizard_(); });
+  if (next) next.addEventListener("click", function () {
+    if (wizState.step === 0) {
+      var ag = $("wizAgree");
+      if (ag && !ag.checked) { alert("データの保存についての説明を確認して、チェックを入れてください。"); return; }
+    }
+    if (!wizCollect_()) return;
+    if (wizState.step >= 5) { wizFinish_(); return; }
+    wizState.step++;
+    renderWizard_();
+  });
+}
+function wizCollect_() {
+  var s = wizState.step;
+  if (s === 1) { var y = $("wizYear"); if (y) wizState.year = y.value; }
+  if (s === 2) {
+    var t = document.querySelector('input[name="wizType"]:checked');
+    if (t) wizState.type = t.value;
+    var f = $("wizFiscal");
+    if (f) wizState.fiscalMonth = parseInt(f.value, 10) || 12;
+  }
+  if (s === 3) {
+    var ids = [["wizCash", "cash"], ["wizBank", "bank"], ["wizCapital", "capital"], ["wizInv", "inv"], ["wizLoan", "loan"]];
+    for (var i = 0; i < ids.length; i++) {
+      var r = yenVal_($(ids[i][0]).value);
+      if (r.error) { alert("期首残高は数字で入れてください。"); return false; }
+      wizState.opening[ids[i][1]] = r.empty ? 0 : Math.max(0, Math.floor(r.value));
+    }
+  }
+  if (s === 4) {
+    var tx = document.querySelector('input[name="wizTax"]:checked');
+    if (tx) wizState.taxMode = tx.value;
+  }
+  return true;
+}
+function wizFinish_() {
+  store.currentYear = wizState.year;
+  var ys = $("yearSel");
+  if (ys) ys.value = wizState.year;
+  var yd = Y();
+  yd.type = wizState.type;
+  yd.opening.cash = wizState.opening.cash;
+  yd.opening.bank = wizState.opening.bank;
+  yd.opening.capital = wizState.opening.capital;
+  yd.opening.inv = wizState.opening.inv;
+  yd.opening.loan = wizState.opening.loan;
+  yd.taxMode = wizState.taxMode;
+  if (IS_CORP_) store.fiscalMonth = wizState.fiscalMonth;
+  store.wizardDone = true;
+  regenClosingInv_();
+  regenAssets();
+  touch();
+  closeWizard_();
+  renderAll();
+  renderAssetJudge();
+}
+
 function init() {
   var yearSel = $("yearSel");
   for (var y = 2024; y <= 2028; y++) {
@@ -3055,7 +3748,7 @@ function init() {
   [["__ar", "売掛金の回収（売上にはなりません）"]].forEach(function (x) {
     var o = document.createElement("option"); o.value = x[0]; o.textContent = x[1]; $("inAccount").appendChild(o);
   });
-  fillSelect($("exAccount"), EXPENSE_ACCOUNTS.map(function (a) { return a.name; }).concat(["預り金"]));
+  fillSelect($("exAccount"), expensePickNames_().concat(["預り金"]));
   [["__ap", "未払金の支払い（経費にはなりません）"]].forEach(function (x) {
     var o = document.createElement("option"); o.value = x[0]; o.textContent = x[1]; $("exAccount").appendChild(o);
   });
@@ -3064,7 +3757,7 @@ function init() {
     for (var m = 1; m <= 12; m++) { var o2 = document.createElement("option"); o2.value = String(m); o2.textContent = m + "月"; sel.appendChild(o2); }
   });
   $("fxFrom").value = "1"; $("fxTo").value = "12";
-  fillSelect($("fxAccount"), EXPENSE_ACCOUNTS.map(function (a) { return a.name; }));
+  fillSelect($("fxAccount"), expensePickNames_());
   fillSelect($("mnDebit"), ALL_ACCOUNTS);
   fillSelect($("mnCredit"), ALL_ACCOUNTS);
   fillSelect($("asAccount"), FA_ACCOUNTS);
@@ -3106,6 +3799,7 @@ function init() {
     Y(); regenAssets(); save(); renderAll();
   });
   $("typeSel").addEventListener("change", function () {
+    if (guardLocked_()) { $("typeSel").value = Y().type || ""; return; }
     Y().type = $("typeSel").value || null;
     touch(); renderAll(); renderAssetJudge();
   });
@@ -3133,6 +3827,7 @@ function init() {
     $("slSalaryFields").style.display = $("slKind").value === "salary" ? "" : "none";
   });
   $("slAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var payer = $("slPayer").value.trim();
     var gross = readYen_("slGross", "支払金額");
     if (gross === null) return;
@@ -3164,6 +3859,7 @@ function init() {
   $("lnBalance").addEventListener("change", loanAutoCalc);
   $("lnRate").addEventListener("change", loanAutoCalc);
   $("lnSave").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var bal = readYen_("lnBalance", "年末の借入残高");
     if (bal === null) return;
     var credit = readYen_("lnCredit", "控除額");
@@ -3175,6 +3871,7 @@ function init() {
     touch(); renderAll();
   });
   $("lnClear").addEventListener("click", function () {
+    if (guardLocked_()) return;
     Y().loan = null;
     touch(); renderAll();
   });
@@ -3195,6 +3892,7 @@ function init() {
     renderEmpUI(); renderPayroll();
   });
   $("prAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var empId = $("prEmp").value;
     if (!empId) { alert("先に従業員を登録してください。"); return; }
     var pay = readYen_("prPay", "支給額");
@@ -3215,6 +3913,7 @@ function init() {
     $("ncPrevPay").value = n.prevPay || ""; $("ncPrevSi").value = n.prevSi || ""; $("ncPrevWh").value = n.prevWh || "";
   });
   $("ncSave").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var empId = $("ncEmp").value;
     if (!empId) { alert("先に従業員を登録してください。"); return; }
     function numOf(id) { var r = yenVal_($(id).value); if (r.empty) return ""; return r.error ? 0 : Math.floor(r.value); }
@@ -3232,6 +3931,7 @@ function init() {
     reader.readAsText(f);
   });
   $("carryBtn").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var prev = String(parseInt(store.currentYear, 10) - 1);
     var cb = closingBalances_(prev);
     if (!cb) { alert("前年（" + prev + "年）のデータがありません。"); return; }
@@ -3242,6 +3942,11 @@ function init() {
     yd.opening.capital = cb.capital;
     yd.opening.retained = cb.retained + cb.profit;
     yd.opening.ownerD = cb.ownerD; yd.opening.ownerC = cb.ownerC;
+    yd.opening.inv = cb.inv || 0; yd.opening.loan = cb.loan || 0;
+    yd.opening.recv = cb.recv || 0; yd.opening.prepaid = cb.prepaid || 0;
+    yd.opening.adv = cb.adv || 0; yd.opening.accExp = cb.accExp || 0;
+    yd.opening.allowance = cb.allowance || 0;
+    regenClosingInv_();
     touch(); renderAll();
     alert(prev + "年の期末残高を繰り越しました。");
   });
@@ -3251,6 +3956,7 @@ function init() {
     renderList();
   });
   $("taxSave").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var yd = Y();
     yd.taxMode = $("taxModeSel").value;
     yd.taxRegDate = $("taxRegDate").value || "";
@@ -3263,6 +3969,7 @@ function init() {
   $("exAccount").addEventListener("change", function () { var v = $("exAccount").value; $("exTax").value = v === "__ap" ? "out" : taxDefaultFor("expense", v); });
   $("fxAccount").addEventListener("change", function () { $("fxTax").value = taxDefaultFor("expense", $("fxAccount").value); });
   $("inAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
     if (!$("inDate").value) { alert("日付を入れてください。"); return; }
     var amount = readYen_("inAmount", "金額");
     if (amount === null) return;
@@ -3294,6 +4001,7 @@ function init() {
     $("inAmount").value = ""; $("inMemo").value = ""; $("inWh").value = "";
   });
   $("exAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
     if (!$("exDate").value) { alert("日付を入れてください。"); return; }
     var amount = readYen_("exAmount", "金額");
     if (amount === null) return;
@@ -3325,6 +4033,7 @@ function init() {
     $("exAmount").value = ""; $("exMemo").value = ""; $("exWh").value = ""; $("exPayee").value = "";
   });
   $("fxAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var amount = readYen_("fxAmount", "金額");
     if (amount === null) return;
     var day = parseInt($("fxDay").value, 10);
@@ -3341,6 +4050,7 @@ function init() {
     $("fxAmount").value = ""; $("fxMemo").value = "";
   });
   $("mnAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
     if (!$("mnDate").value) { alert("日付を入れてください。"); return; }
     var amount = readYen_("mnAmount", "金額");
     if (amount === null) return;
@@ -3353,17 +4063,20 @@ function init() {
     $("mnAmount").value = ""; $("mnMemo").value = "";
   });
   $("opSave").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var yd = Y();
-    var opIds = [["opCash", "cash"], ["opBank", "bank"], ["opCapital", "capital"], ["opAr", "ar"], ["opAp", "ap"], ["opAccrued", "accrued"], ["opAz", "az"], ["opOwnerD", "ownerD"], ["opOwnerC", "ownerC"], ["opRetained", "retained"]];
+    var opIds = [["opCash", "cash"], ["opBank", "bank"], ["opCapital", "capital"], ["opAr", "ar"], ["opAp", "ap"], ["opAccrued", "accrued"], ["opAz", "az"], ["opOwnerD", "ownerD"], ["opOwnerC", "ownerC"], ["opRetained", "retained"], ["opInv", "inv"], ["opLoan", "loan"], ["opRecv", "recv"], ["opPrepaid", "prepaid"], ["opAdv", "adv"], ["opAccExp", "accExp"], ["opAllowance", "allowance"]];
     for (var oi = 0; oi < opIds.length; oi++) {
       var ov = readYen_(opIds[oi][0], "期首残高");
       if (ov === null) return;
       yd.opening[opIds[oi][1]] = ov;
     }
+    regenClosingInv_();
     touch(); renderAll();
     alert("期首残高を保存しました。");
   });
   $("asAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var name = $("asName").value.trim();
     var date = $("asDate").value;
     var price = readYen_("asPrice", "取得価額");
@@ -3399,6 +4112,7 @@ function init() {
     $("asName").value = ""; $("asPrice").value = ""; renderAssetJudge();
   });
   $("dpAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
     var a = (store.assets || []).filter(function (x) { return x.id === $("dpAsset").value; })[0];
     if (!a) { alert("処分する資産がありません。"); return; }
     var date = $("dpDate").value;
@@ -3424,6 +4138,7 @@ function init() {
     alert("処分を登録しました。");
   });
   $("clearYear").addEventListener("click", function () {
+    if (guardLocked_()) return;
     if (!confirm(store.currentYear + "年のデータを全部消します。よろしいですか？")) return;
     store.years[store.currentYear] = freshYear();
     regenAssets();
@@ -3453,9 +4168,194 @@ function init() {
   presetSel.addEventListener("change", applyImportPreset);
   $("importDraft").addEventListener("click", buildDrafts);
   $("importExec").addEventListener("click", execImport);
+
+  // 科目の説明と、源泉徴収後の実際の入金額・支払額の表示
+  [["inAccount", "inAccountDesc"], ["exAccount", "exAccountDesc"], ["fxAccount", "fxAccountDesc"]].forEach(function (pair) {
+    $(pair[0]).addEventListener("change", function () { updateAcctDesc_(pair[0], pair[1]); });
+    updateAcctDesc_(pair[0], pair[1]);
+  });
+  function netInfo_(amtId, whId, infoId, label) {
+    var a = yenVal_($(amtId).value), w = yenVal_($(whId).value);
+    var el = $(infoId);
+    if (!el) return;
+    if (a.empty || a.error || w.empty || w.error || !(w.value > 0)) { el.textContent = ""; return; }
+    el.textContent = label + "：" + fmt(Math.floor(a.value) - Math.floor(w.value)) + "（金額 " + fmt(Math.floor(a.value)) + " − 源泉徴収額 " + fmt(Math.floor(w.value)) + "）";
+  }
+  ["inAmount", "inWh"].forEach(function (id) { $(id).addEventListener("input", function () { netInfo_("inAmount", "inWh", "inNetInfo", "実際の入金額"); }); });
+  ["exAmount", "exWh"].forEach(function (id) { $(id).addEventListener("input", function () { netInfo_("exAmount", "exWh", "exNetInfo", "実際の支払額"); }); });
+
+  // 振替の窓
+  var transferAccts = ["現金", "普通預金", "売掛金", "買掛金", "未払金", "借入金", "未収金", "前受金", "未払費用", "前払費用", ownerDName_(), ownerCName_()];
+  fillSelect($("trFrom"), transferAccts);
+  fillSelect($("trTo"), transferAccts);
+  $("trFrom").value = "普通預金";
+  $("trTo").value = "現金";
+  $("trDate").value = t;
+  $("trAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
+    if (!$("trDate").value) { alert("日付を入れてください。"); return; }
+    var amount = readYen_("trAmount", "金額");
+    if (amount === null) return;
+    if (!amount || amount <= 0) { alert("金額を入れてください。"); return; }
+    if ($("trFrom").value === $("trTo").value) { alert("移動元と移動先に同じ項目は選べません。"); return; }
+    if (!yearCheck_($("trDate").value)) return;
+    var yd = Y();
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("trDate").value, kind: "manual", debit: $("trTo").value, credit: $("trFrom").value, amount: amount, memo: $("trMemo").value.trim() || ($("trFrom").value + "から" + $("trTo").value + "へ振替"), source: "transfer" });
+    touch(); renderAll();
+    $("trAmount").value = ""; $("trMemo").value = "";
+  });
+
+  // 返品・値引きの窓
+  $("rtDate").value = t;
+  $("rtAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
+    if (!$("rtDate").value) { alert("日付を入れてください。"); return; }
+    var amount = readYen_("rtAmount", "金額");
+    if (amount === null) return;
+    if (!amount || amount <= 0) { alert("金額を入れてください。"); return; }
+    if (!yearCheck_($("rtDate").value)) return;
+    var kind = $("rtKind").value;
+    var method = $("rtMethod").value;
+    var cashAcct = method === "cash" ? "現金" : "普通預金";
+    var debit, credit, defMemo;
+    if (kind === "salesReturn" || kind === "salesDiscount") {
+      debit = "売上高";
+      credit = method === "kake" ? "売掛金" : cashAcct;
+      defMemo = kind === "salesReturn" ? "売上戻り" : "売上値引き";
+    } else {
+      debit = method === "kake" ? "買掛金" : cashAcct;
+      credit = "仕入高";
+      defMemo = kind === "purchaseReturn" ? "仕入戻し" : "仕入値引き";
+    }
+    var yd = Y();
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("rtDate").value, kind: "manual", debit: debit, credit: credit, amount: amount, memo: $("rtMemo").value.trim() || defMemo, tax: $("rtTax").value, source: "return" });
+    touch(); renderAll();
+    $("rtAmount").value = ""; $("rtMemo").value = "";
+  });
+
+  // 借入・返済の窓
+  $("bwDate").value = t;
+  $("bwAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
+    if (!$("bwDate").value) { alert("日付を入れてください。"); return; }
+    var amount = readYen_("bwAmount", "元本の金額");
+    if (amount === null) return;
+    var interest = 0;
+    if ($("bwInterest").value.trim() !== "") {
+      interest = readYen_("bwInterest", "利息");
+      if (interest === null) return;
+      if (interest < 0) { alert("利息は0以上の金額で入れてください。"); return; }
+    }
+    var kind = $("bwKind").value;
+    if (kind === "borrow" && interest > 0) { alert("借入のときは利息は入れられません。利息は返済のときに分けて入れてください。"); return; }
+    if ((!amount || amount <= 0) && interest <= 0) { alert("元本の金額を入れてください。"); return; }
+    if (kind === "repay" && amount > loanBalance_()) {
+      if (!confirm("返済の元本（" + fmt(amount) + "）が現在の借入金残高（" + fmt(loanBalance_()) + "）を超えています。期首残高の借入金や借入の記録漏れがないか確認してください。このまま記録しますか？")) return;
+    }
+    if (!yearCheck_($("bwDate").value)) return;
+    var yd = Y();
+    var acct = $("bwMethod").value === "cash" ? "現金" : "普通預金";
+    var memo = $("bwMemo").value.trim();
+    if (kind === "borrow") {
+      regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("bwDate").value, kind: "manual", debit: acct, credit: "借入金", amount: amount, memo: memo || "借入", source: "loan" });
+    } else {
+      if (amount > 0) regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("bwDate").value, kind: "manual", debit: "借入金", credit: acct, amount: amount, memo: (memo ? memo + " " : "") + "返済（元本）", source: "loan" });
+      if (interest > 0) {
+        var intAcct = EXP_MAP["支払利息"] ? "支払利息" : "利子割引料";
+        regEntry_(yd, { id: uid(), seq: yd.seq++, date: $("bwDate").value, kind: "manual", debit: intAcct, credit: acct, amount: interest, memo: (memo ? memo + " " : "") + "返済（利息）", tax: "out", source: "loan" });
+      }
+    }
+    touch(); renderAll();
+    $("bwAmount").value = ""; $("bwInterest").value = ""; $("bwMemo").value = "";
+  });
+
+  // 棚卸・決算整理の窓
+  $("clDate").value = store.currentYear + "-12-31";
+  if (IS_CORP_) {
+    var oo = document.querySelector('#clKind option[value="ownerOffset"]');
+    if (oo) oo.textContent = "役員貸付金・役員借入金の相殺";
+  }
+  function fillClosingAccounts_() {
+    var names = closingAccountNames_($("clKind").value);
+    fillSelect($("clAccount"), names.length ? names : ["（相手の項目なし）"]);
+    $("clAccount").disabled = !names.length;
+  }
+  $("clKind").addEventListener("change", fillClosingAccounts_);
+  fillClosingAccounts_();
+  $("invSave").addEventListener("click", function () {
+    if (guardLocked_()) return;
+    var v = null;
+    if ($("invClose").value.trim() !== "") {
+      v = readYen_("invClose", "年末の在庫の金額");
+      if (v === null) return;
+      if (v < 0) { alert("年末の在庫の金額は0以上で入れてください。"); return; }
+    }
+    Y().closingInv = v;
+    regenClosingInv_();
+    touch(); renderAll();
+    alert(v ? "期末棚卸高を登録しました。売上原価に反映されます。" : "期末棚卸の登録を取り消しました。");
+  });
+  $("clAdd").addEventListener("click", function () {
+    if (guardLocked_()) return;
+    var kind = $("clKind").value;
+    var date = $("clDate").value || (store.currentYear + "-12-31");
+    var acct = $("clAccount").value;
+    var yd = Y();
+    var ag = aggregate();
+    var amount = 0;
+    if (kind === "ownerOffset") {
+      var dBal = (yd.opening.ownerD || 0) + balOf(ag.bal, ownerDName_(), "d");
+      var cBal = (yd.opening.ownerC || 0) + balOf(ag.bal, ownerCName_(), "c");
+      amount = Math.min(dBal, cBal);
+      if (amount <= 0) { alert("相殺できる残高がありません（" + ownerDName_() + " " + fmt(dBal) + "／" + ownerCName_() + " " + fmt(cBal) + "）。"); return; }
+      if (!confirm(ownerDName_() + "と" + ownerCName_() + "を " + fmt(amount) + " 相殺します。よろしいですか？")) return;
+    } else {
+      amount = readYen_("clAmount", "金額");
+      if (amount === null) return;
+      if (!amount || amount <= 0) { alert("金額を入れてください。"); return; }
+    }
+    if (!yearCheck_(date)) return;
+    yd = Y();
+    var debit, credit, tax = $("clTax").value, defMemo;
+    if (kind === "accruedRev") { debit = "未収金"; credit = acct; defMemo = "未収収益の計上"; }
+    else if (kind === "deferredRev") { debit = acct; credit = "前受金"; defMemo = "前受収益の繰り延べ"; }
+    else if (kind === "accruedExp") { debit = acct; credit = "未払費用"; defMemo = "未払費用の計上"; }
+    else if (kind === "prepaidExp") { debit = "前払費用"; credit = acct; defMemo = "前払費用の繰り延べ"; }
+    else if (kind === "allowance") { debit = "貸倒引当金繰入"; credit = "貸倒引当金"; tax = "out"; defMemo = "貸倒引当金の計上"; }
+    else if (kind === "cashShort") { debit = "雑費"; credit = "現金"; tax = "out"; defMemo = "現金過不足（不足）"; }
+    else if (kind === "cashOver") { debit = "現金"; credit = "雑収入"; tax = "out"; defMemo = "現金過不足（過剰）"; }
+    else { debit = ownerCName_(); credit = ownerDName_(); tax = "out"; defMemo = ownerDName_() + "・" + ownerCName_() + "の相殺"; }
+    regEntry_(yd, { id: uid(), seq: yd.seq++, date: date, kind: "manual", debit: debit, credit: credit, amount: amount, memo: $("clMemo").value.trim() || defMemo, tax: tax, source: "closing" });
+    touch(); renderAll();
+    $("clAmount").value = ""; $("clMemo").value = "";
+  });
+
+  // 年度ロックとはじめの設定
+  $("lockBtn").addEventListener("click", function () {
+    var yd = Y();
+    if (yd.locked) {
+      if (!confirm(store.currentYear + "年のロックを解除しますか？")) return;
+      yd.locked = false;
+    } else {
+      if (!confirm(store.currentYear + "年をロックしますか？ロック中は入力・削除・設定変更ができません（解除はいつでもできます）。")) return;
+      yd.locked = true;
+    }
+    save(); renderAll();
+  });
+  $("wizOpenBtn").addEventListener("click", function () {
+    if (guardLocked_()) return;
+    openWizard_();
+  });
+  regenClosingInv_();
   regenAssets();
   save();
   renderAll();
+  // 初回利用時だけ、データ保存のアナウンスと設定ウィザードを出す。
+  // 既にデータがある利用者には出さず、設定タブのボタンから開けるようにする
+  if (!store.wizardDone) {
+    if (wizHasData_()) { store.wizardDone = true; save(); }
+    else openWizard_();
+  }
 }
 document.addEventListener("DOMContentLoaded", init);
 </script>
