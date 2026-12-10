@@ -79,6 +79,8 @@ header p{margin:6px 0 0;font-size:13px;color:#cfd9e4}
 .badge-uranai{background:#6d28d9;color:#fff}
 .badge-ins{background:#0f766e;color:#fff}
 .badge-hist{background:#92400e;color:#fff}
+.badge-root{background:#4b5563;color:#fff}
+.badge-info{background:#9a6a00;color:#fff}
 .noresult{
   display:none;background:var(--card);border:1px solid var(--line);border-radius:10px;
   padding:22px 16px;margin:14px 0 20px;text-align:center;color:var(--mut);font-size:14.5px;
@@ -238,6 +240,7 @@ var MOB = "https://yorozu-dougubako.github.io/mobility-simulator/";
 var URN = "https://yorozu-dougubako.github.io/uranai/";
 var INSURL = "https://yorozu-dougubako.github.io/insurance/";
 var HIST = "https://yorozu-dougubako.github.io/history/";
+var ROOT = "https://yorozu-dougubako.github.io/";
 var TOOLS = [
   { site: "money", name: "帳簿ツール（確定申告補助）", cat: "税金・申告", url: "bookkeeping.html",
     desc: "収入と支出を入れるだけで、複式簿記の帳簿と、確定申告への転記ガイドが作れます。",
@@ -392,6 +395,12 @@ var TOOLS = [
   { site: "hist", name: "戦争史の楽しみ方", cat: "解説記事", url: HIST + "guide-war.html",
     desc: "戦争史の解説記事です。再生でめくれる紙面、読み比べの三層構造、発端リンクの使い方と、各国の公式資料を最優先する史実の扱いを案内します。",
     keywords: "戦争史 楽しみ方 解説 ガイド 新聞 第二次世界大戦 戦時日報" },
+  { site: "root", name: "タイムコード変換・ズレ計算", cat: "映像制作", url: ROOT + "timecode.html",
+    desc: "Final Cut Proのタイムコードを、YouTubeの実時間に正確に換算します。ドロップフレーム／ノンドロップフレームのズレもフレーム単位で分かります。",
+    keywords: "タイムコード 変換 ズレ 映像制作 23.976 29.97 59.94 ドロップフレーム ノンドロップフレーム Final Cut Pro FCP ファイナルカット YouTube チャプター フレームレート 動画編集" },
+  { site: "info", name: "特集：アラン・チューリング", cat: "情報", url: ROOT + "informatics/alan-turing.html",
+    desc: "「計算とは何か」を定義し、「機械は考えられるか」と問うた人の問いと人生。チューリングマシン、エニグマ解読、チューリングテストまで。",
+    keywords: "アラン・チューリング チューリング チューリングマシン エニグマ チューリングテスト 情報 特集 人物 計算機 コンピュータ AI" },
 ];
 
 var cardsEl = document.getElementById("cards");
@@ -406,6 +415,8 @@ function badgeHtml(site){
   if (site === "uranai") return '<span class="badge badge-uranai">占い</span>';
   if (site === "ins") return '<span class="badge badge-ins">保険</span>';
   if (site === "hist") return '<span class="badge badge-hist">歴史</span>';
+  if (site === "root") return '<span class="badge badge-root">映像</span>';
+  if (site === "info") return '<span class="badge badge-info">情報</span>';
   return '<span class="badge badge-money">お金</span>';
 }
 
