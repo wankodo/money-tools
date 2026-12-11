@@ -403,6 +403,30 @@ var TOOLS = [
   { site: "info", name: "特集：アラン・チューリング", cat: "情報", url: ROOT + "informatics/alan-turing.html",
     desc: "「計算とは何か」を定義し、「機械は考えられるか」と問うた人の問いと人生。チューリングマシン、エニグマ解読、チューリングテストまで。",
     keywords: "アラン・チューリング チューリング チューリングマシン エニグマ チューリングテスト 情報 特集 人物 計算機 コンピュータ AI" },
+{ site: "info", name: "パスワード強度チェッカー", cat: "セキュリティ", url: ROOT + "informatics/password-strength.html",
+      desc: "長さと文字の種類から強さをエントロピーと総当たり時間で判定。強いパスワードの生成もできます。",
+      keywords: "パスワード 強度 チェッカー 安全 エントロピー 総当たり ブルートフォース パスフレーズ 生成 多要素認証 セキュリティ 情報" },
+{ site: "info", name: "QRコード生成", cat: "データの表現", url: ROOT + "informatics/qr-code.html",
+      desc: "文字列からQRコードをブラウザ内だけで生成し、PNGで保存できます。",
+      keywords: "QRコード 生成 作成 QR 仕組み 誤り訂正 リードソロモン バーコード 情報" },
+{ site: "info", name: "文字数・バイト数カウンタ", cat: "データの表現", url: ROOT + "informatics/text-counter.html",
+      desc: "見た目の文字数・符号位置・UTF-8バイト数を分けて数えます。原稿用紙換算つき。",
+      keywords: "文字数 カウント バイト数 UTF-8 Unicode 絵文字 原稿用紙 文字コード 情報" },
+{ site: "info", name: "ハッシュ計算（SHA-256など）", cat: "セキュリティ", url: ROOT + "informatics/hash.html",
+      desc: "文字列とファイルのSHA-256などのハッシュ値を計算し、照合もできます。",
+      keywords: "ハッシュ SHA-256 SHA-1 SHA-512 計算 チェックサム 改ざん検知 指紋 情報 セキュリティ" },
+{ site: "info", name: "進数変換（2進・10進・16進）", cat: "データの表現", url: ROOT + "informatics/base-conversion.html",
+      desc: "2進・8進・10進・16進と任意の進数を、大きな整数でも正確に変換します。",
+      keywords: "進数変換 2進数 16進数 8進数 10進数 基数変換 バイナリ hex 情報" },
+{ site: "info", name: "色コード変換（RGB・HEX・HSL）", cat: "データの表現", url: ROOT + "informatics/color-conversion.html",
+      desc: "RGB・HEX・HSL・HSVを相互変換し、文字とのコントラスト比も測れます。",
+      keywords: "色コード 変換 RGB HEX HSL HSV カラーコード コントラスト比 CSS 情報" },
+{ site: "info", name: "IPアドレス・サブネット計算", cat: "ネットワーク", url: ROOT + "informatics/subnet.html",
+      desc: "IPアドレスとCIDRからネットワークの範囲と使えるホスト数を計算します。",
+      keywords: "IPアドレス サブネット CIDR ネットワークアドレス ブロードキャスト プライベートIP 情報 ネットワーク" },
+{ site: "info", name: "データ容量変換（GB・TB・ビット）", cat: "データの表現", url: ROOT + "informatics/data-size.html",
+      desc: "バイト・GB・TB・ビットを1000倍と1024倍の両方で換算し、転送時間も出します。",
+      keywords: "データ容量 変換 GB MB TB バイト ビット Mbps 転送時間 KiB GiB 情報" },
 ];
 
 var cardsEl = document.getElementById("cards");
@@ -574,6 +598,6 @@ doSearch();
   </div>
 </div>
 <script src="policy-snippet.js" defer></script>
-<!-- yd-all-tools --><script src="https://yorozu-dougubako.github.io/all-tools.js?v=581a9590bd" defer></script>
+<!-- yd-all-tools --><script src="https://yorozu-dougubako.github.io/all-tools.js?v=3c6c2a5316" defer></script>
 </body>
 </html>
